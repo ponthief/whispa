@@ -29,6 +29,7 @@
     "build:admin-regtest": "vite build --mode admin-regtest",
     "preview:admin-regtest": "vite preview --mode admin-regtest",
     "check:signing": "npm run check:signing:sp && npm run check:signing:plain && npm run check:signing:payjoin && npm run check:signing:tango && npm run check:signing:commit && npm run check:signing:coins && npm run check:signing:display && npm run check:signing:chains && npm run check:signing:change",
+    "check:nonce": "node scripts/check-nonce.mjs",
     "check:signing:sp": "node --experimental-strip-types scripts/check-sp-signing.mjs",
     "check:signing:plain": "node --experimental-strip-types scripts/check-plain-signing.mjs",
     "check:update": "node --experimental-strip-types scripts/check-update-flow.mjs",

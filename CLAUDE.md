@@ -82,6 +82,7 @@ npx tsc --noEmit            # React Native side
 npm run lint                # stale hook closures (see below)
 npm run build:signet        # web app
 npm run check:signing       # both on-device signers vs the Python
+npm run check:nonce         # where a signature's nonce comes from: random aux for Schnorr, RFC 6979 for ECDSA
 npm run check:update        # what the update path offers, vs a real release
 npm run check:contacts      # a stale saved address is visible and fixable
 npm run check:send          # SegWit resolves a BitMail, Send keeps a draft, a Tango request shows anywhere
@@ -405,6 +406,43 @@ The app lock is the ONLY thing in the wallet written with an `accessControl`,
 so all of this reaches nothing else — `check:lock` asserts that too, because a
 second one would start demanding a prompt per use, which for a wallet key
 would mean one per signature.
+
+## Where a signature's nonce comes from
+
+Asked 2026-11-28 (*"when whispa signs tnx a nonce is generated.. can we check
+that it is done properly?"*). **It is done properly; nothing was changed in the
+signers.** Two signers, two rules:
+
+- **Taproot (Silent Payments, Tango, PayJoin): BIP-340 Schnorr** through
+  `@noble/curves` 1.9.7 `schnorr.sign(msg, key)` with **no aux argument**, so the
+  library draws 32 fresh bytes per signature from `randomBytes` and forms the
+  nonce as `hash(key XOR hash(aux) || P || m)` as the BIP says. It also verifies
+  its own signature before returning (`Invalid signature produced`), which is the
+  fault-injection guard the BIP recommends. The signatures differ run to run; that
+  is expected, and it is why `check:signing:sp` verifies a signature rather than
+  comparing bytes to the Python.
+- **SegWit (BIP-84 P2WPKH): ECDSA, RFC 6979**, deterministic (same key and message
+  give the same signature), low-S, then Bitcoin Core's **low-R grinding** with a
+  32-byte little-endian *counter* as the RFC's additional data, up to 200 tries.
+  That matches embit's `sign(grind=True)` byte for byte, which `check:signing:plain`
+  holds (it compares `tx_hex`). Randomness would be harmless there; a constant
+  "extra" would be the bug.
+
+**The generator fails closed.** `randomBytes` throws `crypto.getRandomValues must
+be defined` rather than falling back; the phone gets `getRandomValues` from
+`react-native-get-random-values`, imported first in `index.js`. Its one insecure
+case (Chrome remote debugging in a dev build) is the one `spKeys.secureRandomUnavailable`
+already refuses for seed generation; a signing attempt there would throw or, at
+worst, use a weak aux on a dev build, and a weak aux still leaves the
+message-and-key-bound nonce unique per message. No signing file uses `Math.random`.
+
+`check:nonce` pins it: no `schnorr.sign` call passes aux bytes, `extraEntropy` comes
+only from the grinding counter, grinding is bounded, the polyfill stays the first
+import, and none of the four signing files touches `Math.random`. The control that
+matters (a constant aux passed to `schnorr.sign`) was run and fails it.
+
+**Not verified:** on a device. The RN RNG is read from the library's source and the
+polyfill's wiring, not exercised on Hermes.
 
 ## The Tango board is adverts, not locks
 

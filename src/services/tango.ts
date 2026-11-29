@@ -90,6 +90,63 @@ export function splitFee(fee: number): [number, number] {
 }
 
 /**
+ * How many coins the matcher may bring, and how many a proposal must leave room
+ * for (2026-11-30: a matcher holding 122,665 sats could not match a 35,750 round
+ * the proposer funded with one 36,000 coin).
+ *
+ * Both sides pay an equal share of ONE fee, and the fee grows with every input
+ * either side adds. The proposer's coin had 250 sats of room over the amount; a
+ * matcher bringing several coins pushed the proposer's half past it, so the
+ * matcher's own total was irrelevant and only the NUMBER of coins decided it.
+ * Mirrors helpers/tango.py::max_matcher_coins and proposal_shortfall.
+ */
+export const MATCHER_COIN_ROOM = 3;
+const MATCHER_COIN_CAP = 12;
+
+/** A's half of the fee when the matcher brings `k` coins (the dearest shape,
+ *  both sides with change: dropping a change can only lower it). */
+function aShareWith(nA: number, k: number, pieces: number, feeRate: number): number {
+  return splitFee(estimate(nA + k, 2 * pieces + 2, feeRate).fee)[0];
+}
+
+/** The most coins the matcher can bring before the proposer's own coins stop
+ *  covering their half. 0 means no matcher can match it at all. */
+export function maxMatcherCoins(
+  aInputs: PayjoinInput[],
+  denom: number,
+  feeRate: number,
+  pieces = 1,
+): number {
+  const have = aInputs.reduce((s, i) => s + i.amount, 0);
+  let best = 0;
+  for (let k = 1; k <= MATCHER_COIN_CAP; k++) {
+    if (have < denom + aShareWith(aInputs.length, k, pieces || 1, feeRate)) break;
+    best = k;
+  }
+  return best;
+}
+
+export function matcherLimitLine(limit: number): string {
+  if (limit <= 0) return 'This Tango cannot be matched.';
+  return limit === 1
+    ? 'This Tango takes only 1 coin from you.'
+    : `This Tango takes at most ${limit} coins from you.`;
+}
+
+/** Null when a proposal leaves room for MATCHER_COIN_ROOM matcher coins, else
+ *  what it needs against what is selected. */
+export function proposalShortfall(
+  aInputs: PayjoinInput[],
+  denom: number,
+  feeRate: number,
+  pieces = 1,
+): string | null {
+  const have = aInputs.reduce((s, i) => s + i.amount, 0);
+  const need = denom + aShareWith(aInputs.length, MATCHER_COIN_ROOM, pieces || 1, feeRate);
+  return have < need ? `Required ${need} sats, selected ${have}.` : null;
+}
+
+/**
  * Mirrors helpers/tango.py::plan. The server is the authority; this recomputes
  * so the client can refuse a quote it did not arrive at itself, and so the
  * coin picker can tell you what a selection costs before you commit to it.

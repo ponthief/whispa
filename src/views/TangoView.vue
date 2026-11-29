@@ -303,7 +303,11 @@ const mixPreview = computed(() => {
   if (!Number.isFinite(d) || d <= 0 || !mixChosen.value.length) return null
   const rows = mixChosen.value.map(localOf)
   try {
-    const p = tango.plan(rows, rows, d, parseFloat(feeRate.value) || 1, pieces.value)
+    const rate = parseFloat(feeRate.value) || 1
+    const p = tango.plan(rows, rows, d, rate, pieces.value)
+    // Room for a matcher who brings several coins, as the server requires.
+    const short = tango.proposalShortfall(rows, d, rate, pieces.value)
+    if (short) return { change: 0, fee: 0, error: short }
     return { change: p.a_change, fee: p.a_fee, error: '' }
   } catch (e) { return { change: 0, fee: 0, error: e.message || 'That does not work.' } }
 })
@@ -316,14 +320,21 @@ const mixPreview = computed(() => {
 const matchPreview = computed(() => {
   const r = rounds.value.find((x) => x.id === matchFor.value)
   if (!r || !matchChosen.value.length) return null
+  const aIn = parseInputs(r.a_inputs)
   try {
     const p = tango.plan(
-      parseInputs(r.a_inputs), matchChosen.value.map(localOf),
+      aIn, matchChosen.value.map(localOf),
       r.denom_sats, r.fee_rate, r.pieces || 1, 'b',
     )
     return { change: p.b_change, fee: p.b_fee, clean: p.clean, error: '' }
   } catch (e) {
-    return { change: 0, fee: 0, clean: false, error: e.message || 'That does not work.' }
+    // Too many coins is not a shortfall: the proposer's half of the fee grew
+    // past what their coins cover. Say how many the round takes.
+    const limit = tango.maxMatcherCoins(aIn, r.denom_sats, r.fee_rate, r.pieces || 1)
+    const error = matchChosen.value.length > limit
+      ? tango.matcherLimitLine(limit)
+      : (e.message || 'That does not work.')
+    return { change: 0, fee: 0, clean: false, error }
   }
 })
 

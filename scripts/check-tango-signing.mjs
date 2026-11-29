@@ -468,6 +468,44 @@ console.log('a round that cannot be priced says what is required against what is
     /sort\(\(x, y\) => Number\(y\[0\] === mine\) - Number\(x\[0\] === mine\)\)/.test(src));
 }
 
+console.log('a matcher with plenty of coins is told how many the round takes, not a shortfall');
+{
+  // Reported 2026-11-30: 122,665 sats selected against a 35,750 round, "Required
+  // 36201, they selected 36000". The proposer's single 36,000 coin has 250 sats
+  // over the amount; the fee grows with every input and both pay half, so only
+  // the NUMBER of coins the matcher brings decides it, never their total.
+  const coin = (n, amount) => ({ txid: n.toString(16).padStart(64, '0'), vout: 0, amount,
+    pub_key: '00'.repeat(32) });
+  const a = [coin(1, 36_000)];
+  const lim = t.maxMatcherCoins(a, 35_750, 1, 1);
+  ok('one coin of 36,000 for 35,750 can be matched by a few coins at 1 sat/vB, not many',
+    lim >= 1 && lim < 12, lim);
+  const bring = (k) => Array.from({ length: k }, (_, i) => coin(100 + i, 30_000));
+  const works = (k) => { try { t.plan(a, bring(k), 35_750, 1, 1, 'b'); return true; } catch { return false; } };
+  ok('the limit is exactly where plan() starts to fail',
+    works(lim) && !works(lim + 1), `limit ${lim}`);
+  const tight = t.maxMatcherCoins(a, 35_750, 8, 1);
+  ok('at a dearer rate fewer coins fit, and it never goes below zero', tight >= 0 && tight <= lim, tight);
+  ok('the lines say the constraint and nothing else',
+    t.matcherLimitLine(0) === 'This Tango cannot be matched.' &&
+    t.matcherLimitLine(1) === 'This Tango takes only 1 coin from you.' &&
+    t.matcherLimitLine(3) === 'This Tango takes at most 3 coins from you.');
+  ok('a proposal with no headroom for a few matcher coins is refused with required against selected',
+    /^Required \d+ sats, selected 36000\.$/.test(t.proposalShortfall(a, 35_750, 2, 1) || ''),
+    t.proposalShortfall(a, 35_750, 2, 1));
+  ok('a proposal with headroom is not', t.proposalShortfall([coin(9, 60_000)], 35_750, 1, 1) === null);
+  ok('the room is for the number of coins the constant names',
+    t.MATCHER_COIN_ROOM === 3 && t.maxMatcherCoins([coin(9, 60_000)], 35_750, 1, 1) >= t.MATCHER_COIN_ROOM);
+  for (const f of ['src/views/TangoView.vue', 'src/screens/TangoScreen.tsx']) {
+    const src = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+    ok(`${f} says how many coins the round takes`,
+      /maxMatcherCoins\(/.test(src) && /matcherLimitLine\(/.test(src));
+    ok(`${f} leaves room for a matcher's coins in the proposal preview`,
+      /proposalShortfall\(/.test(src));
+  }
+}
+
 console.log(
   failed
     ? `\n${failed} check(s) failed`

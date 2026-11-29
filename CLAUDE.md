@@ -794,6 +794,32 @@ coin (they do not know the reserved set, see "Spendable means unfrozen"), so the
 meets the refusal rather than a disabled control. *Freeze all dust* on the phone stops
 at the first refusal if a dust coin is in a Tango.
 
+**A matcher is limited by how many coins it brings, never by how much** (2026-11-30:
+*"user has selected 122665 sats of coins and tango is for 35750 sats.. he still is
+unable to match it!!.. Required 36201, they selected 36000.."*). Both sides pay half
+of ONE fee and the fee grows with every input, so a proposer funded by a single
+36,000 coin has 250 sats over a 35,750 round and its half of the fee passes that the
+moment the matcher brings a second coin or two. The matcher's total is irrelevant;
+the message "Required 36201 ... they selected 36000" was true about the proposer and
+read as a statement about the matcher's 122,665. `maxMatcherCoins` (TS) /
+`max_matcher_coins` (Python) is the most coins the proposer's own coins carry, and a
+matcher over it is told **"This Tango takes at most N coins from you."** (1: *"…only
+1 coin…"*; 0: *"This Tango cannot be matched."*) by both clients' match preview and by
+`/accept`, which falls back to the shortfall only when the matcher is within the limit.
+It is a plain statement of the constraint, with no advice (*Fewer coins lower the fee*
+was rejected), and it is computed from the first check in `plan()` (the dearest shape)
+because dropping a change can only lower the fee. **And a proposal now has to leave
+room for `MATCHER_COIN_ROOM` (3) matcher coins** (`proposal_shortfall`, in `/propose`
+and both proposal previews, the answer being "Required N sats, selected M."): without
+it a thin proposal is accepted and can be matched only by someone bringing one coin
+(or, at 2 sat/vB, by nobody: the 36,000-for-35,750 proposal has limit 0 there). That
+is a policy number and the server's; both clients import it. **Know what that costs:**
+a proposer whose coins barely cover the amount is now refused where it used to be
+accepted, and **an existing proposal like that is not repaired**: it must be cancelled
+and proposed again with more coins. `check:signing:tango` pins the limit against
+`plan()` itself, the lines, the room and that both clients use them;
+`tests/test_tango.py` pins the Python twin.
+
 The Send **Confirm Broadcast** modal's rows had no gap, so a long address ran
 into its *Recipient* label; `.tx-detail-row` in `SendView.vue` now has one, the
 label cannot shrink and the value is right-aligned.

@@ -314,6 +314,9 @@ export default function TangoScreen() {
     }));
     try {
       const p = tango.plan(rows, rows, d, 2, pieces);
+      // Room for a matcher who brings several coins, as the server requires.
+      const short = tango.proposalShortfall(rows, d, 2, pieces);
+      if (short) return { change: 0, fee: 0, error: short };
       return { change: p.a_change, fee: p.a_fee, error: null as string | null };
     } catch (e: any) {
       return { change: 0, fee: 0, error: e?.message || 'Does not work.' };
@@ -325,14 +328,21 @@ export default function TangoScreen() {
   const matchPreview = useMemo(() => {
     const r = rounds.find((x) => x.id === matchFor);
     if (!r || !matchChosen.length) return null;
+    const aIn = parseInputs(r.a_inputs);
     try {
       const p = tango.plan(
-        parseInputs(r.a_inputs), matchChosen.map(local), r.denom_sats,
+        aIn, matchChosen.map(local), r.denom_sats,
         r.fee_rate, r.pieces || 1, 'b',
       );
       return { fee: p.b_fee, change: p.b_change, clean: p.clean, error: null as string | null };
     } catch (e: any) {
-      return { fee: 0, change: 0, clean: false, error: e?.message || 'Does not work.' };
+      // Too many coins is not a shortfall: the proposer's half of the fee grew
+      // past what their coins cover. Say how many the round takes.
+      const limit = tango.maxMatcherCoins(aIn, r.denom_sats, r.fee_rate, r.pieces || 1);
+      const error = matchChosen.length > limit
+        ? tango.matcherLimitLine(limit)
+        : e?.message || 'Does not work.';
+      return { fee: 0, change: 0, clean: false, error };
     }
   }, [matchFor, matchChosen, rounds]);
 

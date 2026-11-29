@@ -674,6 +674,37 @@ It is a check, not a lock: the offer can still go between this and Send offer, a
 the server's refusal there (*"That offer is gone."*) stays the authority. It costs
 one board read per Take against a limit of 60 a minute.
 
+### Who has the move, and offers the maker can no longer fund (2026-11-29)
+
+Asked as a list. **Copy:** the connection request's *"They have to accept before
+either of you can propose a Tango…"* is gone on both clients; *Add someone by
+their WhiSPa username…* is **"Enter the WhiSPa wallet username of person you want
+to Tango with."**; the approve toast *"Approved. Waiting on the other side."* is
+**"Approved. Tango move is now on <name>."** (`approvedLine`); and the web banner
+*"1 Tango waiting on you — it expires if nobody acts."* is **"Tango move from
+<name> is on you."** (`waitingOnYouLine`, from `tangoPendingNames` in the watcher).
+The banner counts **people, not rounds** (an offer with two proposals against it
+is two names; the same name twice is one), joins them "a, b and c", and carries no
+number. **Know what that costs:** the banner no longer says the round expires. The
+phone has no persistent banner, only the nav badge and the push text, which were
+not changed. `check:signing:display` pins each of these, absence and presence.
+
+**An offer its maker can no longer fund comes down** (siLNt
+`_take_down_unfundable_offers`, called after `/accept` and after `/propose`, the two
+places a user's coins go into a round). Reported as an offer that "cannot be taken"
+staying on the board after its maker's coins went into another Tango. It uses the
+board's `can_fund` against the maker's free coins (the same sum `affordable` uses),
+closes each offer that fails through `_close_tango_offer` with reason
+`out of coins`, and never raises. **This reading of the report is an inference**: the
+report did not say whether the unavailable offer was the maker's (coins locked) or
+the taker's (`Take` disabled by *their* affordability, which is by design and still
+listed). If the second was meant, nothing here changes it.
+
+**Posting without coins says "No available coins for new offer."**, and that check
+now runs **before** the duplicate check. It used to run after, so a maker whose
+stale offer was still up was told *"You already have that offer up."*, the wrong
+question. The client's own *"Not enough coins."* on a disabled Post is unchanged.
+
 The Send **Confirm Broadcast** modal's rows had no gap, so a long address ran
 into its *Recipient* label; `.tx-detail-row` in `SendView.vue` now has one, the
 label cannot shrink and the value is right-aligned.

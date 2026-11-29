@@ -803,7 +803,7 @@ async function sign(r) {
     pushToast(
       (done.status === 'BROADCAST'
         ? 'Sent. Check History for the status.'
-        : 'Approved. Waiting on the other side.') + unverified,
+        : tango.approvedLine(side === 'a' ? fresh.b_username : fresh.a_username)) + unverified,
       { type: 'success', timeout: 12000 },
     )
     showSignConfirm.value = false
@@ -1249,8 +1249,7 @@ function expiresIn(r) {
         <div class="card-header">Add a connection</div>
         <div class="card-body">
           <p class="text-dim text-sm">
-            Add someone by their <b>WhiSPa username</b>; once they approve,
-            either of you can send a Tango offer.
+            Enter the WhiSPa wallet username of person you want to Tango with.
           </p>
           <label class="text-dim text-xs" style="display:block; margin-bottom:4px;">Username</label>
           <div class="tg-add-row">
@@ -1284,11 +1283,6 @@ function expiresIn(r) {
       <div class="card" v-if="contactsOutgoing.length">
         <div class="card-header">Sent, not answered</div>
         <div class="card-body">
-          <p class="text-dim text-sm">
-            They have to accept before either of you can propose a Tango.
-            Nothing happens until they do, and you can withdraw a request at
-            any time.
-          </p>
           <div v-for="c in contactsOutgoing" :key="c.id" class="tg-req">
             <div class="tg-req-row">
               <div>

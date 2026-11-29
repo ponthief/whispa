@@ -25,6 +25,8 @@ import {
   cancelNote,
   cancelledLine,
   turnLine,
+  approvedLine,
+  waitingOnYouLine,
 } from '../src/services/tangoTurns.ts';
 
 let failures = 0;
@@ -331,6 +333,40 @@ console.log('\nthe line somebody leaves when they cancel');
     ok(`${label} says when the note did not save`,
       /note_saved === false/.test(src));
   }
+}
+
+console.log('the short lines: who has the move, and no explaining the connection request');
+{
+  eq('approved names the person', approvedLine('bob'), 'Approved. Tango move is now on bob.');
+  eq('approved with no name', approvedLine(null), 'Approved.');
+  eq('banner, one person', waitingOnYouLine(['bob']), 'Tango move from bob is on you.');
+  eq('banner, two people', waitingOnYouLine(['bob', 'carol']),
+    'Tango move from bob and carol is on you.');
+  eq('banner, three people', waitingOnYouLine(['bob', 'carol', 'dan']),
+    'Tango move from bob, carol and dan is on you.');
+  // One offer with two proposals against it is two people, and the same person
+  // twice is still one.
+  eq('banner counts people, not rounds', waitingOnYouLine(['bob', 'bob']),
+    'Tango move from bob is on you.');
+  eq('banner with no names', waitingOnYouLine([]), 'Tango move is on you.');
+  ok('no count in the banner', !/\d/.test(waitingOnYouLine(['bob', 'carol'])));
+
+  const strip = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/(^|[^:])\/\/.*$/gm, '$1');
+  for (const [label, file] of [['web', 'src/views/TangoView.vue'], ['phone', 'src/screens/TangoScreen.tsx']]) {
+    const src = strip(readFileSync(new URL('../' + file, import.meta.url), 'utf8'));
+    ok(`${label}: the approve toast names who has the move`, /approvedLine\(/.test(src));
+    ok(`${label}: no "Waiting on the other side"`, !/Waiting on the other side/.test(src));
+    ok(`${label}: nothing says they have to accept first`,
+      !/have to accept before either/.test(src));
+    ok(`${label}: the add-a-connection line is the one asked for`,
+      src.includes('Enter the WhiSPa wallet username of person you want to Tango with.')
+      && !/Add someone (by|to)/.test(src));
+  }
+  const app = strip(readFileSync(new URL('../src/App.vue', import.meta.url), 'utf8'));
+  ok('the banner is drawn from who, not how many',
+    /waitingOnYouLine\(tangoPendingNames\)/.test(app)
+    && !/waiting on you —/.test(app) && !/expires if nobody acts/.test(app));
 }
 
 console.log('');

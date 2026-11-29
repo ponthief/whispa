@@ -10,7 +10,8 @@ import { getPendingSends, removePendingSend, sendKind } from '@/stores/pendingse
 import { verifyBitmailTamper } from '@/stores/bitmailpins'
 import { setBitmailTamper, bitmailTampered } from '@/stores/bitmailalert'
 import { startPayjoinWatch, stopPayjoinWatch, payjoinPending } from '@/stores/payjoinwatch'
-import { startTangoWatch, stopTangoWatch, tangoPending, tangoRequests } from '@/stores/tangowatch'
+import { startTangoWatch, stopTangoWatch, tangoPending, tangoPendingNames, tangoRequests } from '@/stores/tangowatch'
+import { waitingOnYouLine } from '@/services/tangoTurns'
 import { scanWatchWallets, scanStartedAt, clearScanWatch, notifyScanStarted } from '@/stores/scanwatch'
 import * as api from '@/api'
 import { onMounted, onBeforeUnmount, onErrorCaptured, ref, watch } from 'vue'
@@ -722,10 +723,7 @@ function logout() {
           :to="{ name: 'tango' }"
           class="tango-nudge">
           <span class="tango-nudge-dot">●</span>
-          <span>
-            {{ tangoPending }} Tango{{ tangoPending === 1 ? '' : 's' }}
-            waiting on you — it expires if nobody acts.
-          </span>
+          <span>{{ waitingOnYouLine(tangoPendingNames) }}</span>
           <span class="tango-nudge-go">Open →</span>
         </router-link>
 

@@ -223,6 +223,30 @@ export function mixFeeNote(mix: MixRow): string {
  * Names the person rather than the role: "A" and "B" are the protocol's words
  * for who went first, and they mean nothing to whoever is reading a list.
  */
+/**
+ * What the toast says after you approve: whose move it is now. Short on purpose
+ * (2026-11-29: "Waiting for the other side is too long"), and it names the
+ * person because "the other side" is the protocol's word, not theirs.
+ */
+export function approvedLine(partner: string | null | undefined): string {
+  return partner ? `Approved. Tango move is now on ${partner}.` : 'Approved.';
+}
+
+/**
+ * The banner for Tangos that wait on you: who, not how many. "1 Tango waiting
+ * on you" read as a count of rounds when a single offer with two proposals
+ * against it is two people (2026-11-29).
+ */
+export function waitingOnYouLine(names: Array<string | null | undefined>): string {
+  const who = [...new Set(names.filter((n): n is string => !!n))];
+  if (who.length === 0) return 'Tango move is on you.';
+  const list =
+    who.length === 1
+      ? who[0]
+      : `${who.slice(0, -1).join(', ')} and ${who[who.length - 1]}`;
+  return `Tango move from ${list} is on you.`;
+}
+
 export function turnLine(
   status: string,
   role: Side | null | undefined,

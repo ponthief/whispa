@@ -808,6 +808,8 @@ export {
   isMyTurn,
   stepNumber,
   turnLine,
+  approvedLine,
+  waitingOnYouLine,
   cancelledLine,
   whoCancelled,
   cancelNote,

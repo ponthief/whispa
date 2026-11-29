@@ -985,7 +985,7 @@ export default function TangoScreen() {
         setMsg(
           (done.status === 'BROADCAST'
             ? 'Sent. Check History for the status.'
-            : 'Approved. Waiting on the other side.') + unverified,
+            : tango.approvedLine(side === 'a' ? fresh.b_username : fresh.a_username)) + unverified,
         );
         await load();
       } catch (e) {
@@ -1647,7 +1647,7 @@ export default function TangoScreen() {
         <>
           <Group
             title="Add someone"
-            footer="Add someone to Tango with, by their WhiSPa username.">
+            footer="Enter the WhiSPa wallet username of person you want to Tango with.">
             <Block>
               <Field
                 value={newPerson}
@@ -1689,8 +1689,7 @@ export default function TangoScreen() {
 
           {people.outgoing.length ? (
             <Group
-              title="Sent, not answered"
-              footer="They have to accept before either of you can propose a Tango. Nothing happens until they do, and you can withdraw a request at any time.">
+              title="Sent, not answered">
               <Block>
                 {people.outgoing.map((c) => (
                   <View key={c.id} style={styles.row}>

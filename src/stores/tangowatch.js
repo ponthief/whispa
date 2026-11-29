@@ -33,6 +33,8 @@ import * as api from '@/api'
 import { isMyTurn } from '@/services/tangoTurns'
 
 export const tangoPending = ref(0)
+/** Who the rounds waiting on you are from, for the banner (App.vue). */
+export const tangoPendingNames = ref([])
 export const tangoRounds = ref([])
 /**
  * CONNECTION REQUESTS waiting on this user's answer, the other thing a Tango
@@ -63,6 +65,7 @@ async function _poll() {
 
   const mine = rounds.filter((r) => isMyTurn(r.status, r.role))
   tangoPending.value = mine.length
+  tangoPendingNames.value = mine.map((r) => (r.role === 'b' ? r.a_username : r.b_username))
 
   // Keyed on id AND status, not id alone: the same round becomes your turn
   // twice, and keying on the id would announce only the first of those — the
@@ -125,6 +128,7 @@ export function stopTangoWatch() {
   _knownRequests = new Set()
   _primed = false
   tangoPending.value = 0
+  tangoPendingNames.value = []
   tangoRequests.value = 0
   tangoRounds.value = []
 }

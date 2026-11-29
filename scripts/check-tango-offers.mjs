@@ -91,6 +91,24 @@ if (fs.existsSync(srv)) {
   console.log('skip the server wire values (siLNt is not beside this repo)');
 }
 
+console.log('a coin in a Tango cannot be frozen, and the refusal goes away by itself');
+{
+  const strip2 = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+  const wv = strip2(fs.readFileSync('src/views/UtxosView.vue', 'utf8'));
+  const pc = strip2(fs.readFileSync('src/screens/CoinsScreen.tsx', 'utf8'));
+  ok('web: the freeze refusal is flashed, not parked in `error`',
+    /function flashError\(msg, ms = 4000\)/.test(wv) && /flashError\(e\.detail \|\| e\.message/.test(wv) &&
+    /onBeforeUnmount\(\(\) => clearTimeout\(_flashTimer\)\)/.test(wv));
+  ok('web: the old long prefix is gone', !/Failed to update frozen state/.test(wv));
+  ok('phone: freezing a coin and freezing dust both flash their refusal, and the timer is cleared',
+    /const flashError = useCallback/.test(pc) && /flashError\(e\?\.message \|\| 'Failed to update coin\.'\)/.test(pc) &&
+    /flashError\(e\?\.message \|\| 'Failed to freeze dust\.'\)/.test(pc) &&
+    /clearTimeout\(flashTimer\.current\)/.test(pc));
+  ok('only that refusal flashes: loading errors still stay',
+    /setError\(e\?\.message \|\| 'Failed to load coins\.'\)/.test(pc) && /error\.value = e\.message/.test(wv));
+}
+
 console.log('the board says proposals, and its button says Propose');
 {
   // Asked for 2026-11-29: "change Offers in Tango to Proposals on buttons and

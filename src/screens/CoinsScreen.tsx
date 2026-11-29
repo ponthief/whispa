@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -68,6 +68,23 @@ export default function CoinsScreen({ visible, onClose }: Props) {
   const [walletId, setWalletId] = useState<string | null>(null);
   const [utxos, setUtxos] = useState<api.Utxo[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // A refusal that belongs to one press (a coin in a Tango cannot be frozen)
+  // clears itself after a few seconds; every other error stays until something
+  // clears it.
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flashError = useCallback((msg: string, ms = 4000) => {
+    setError(msg);
+    if (flashTimer.current) clearTimeout(flashTimer.current);
+    flashTimer.current = setTimeout(() => {
+      setError((cur) => (cur === msg ? null : cur));
+    }, ms);
+  }, []);
+  useEffect(
+    () => () => {
+      if (flashTimer.current) clearTimeout(flashTimer.current);
+    },
+    [],
+  );
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
 
@@ -255,12 +272,12 @@ export default function CoinsScreen({ visible, onClose }: Props) {
           prev.map((x) => (key(x) === key(u) ? { ...x, frozen } : x)),
         );
       } catch (e: any) {
-        setError(e?.message || 'Failed to update coin.');
+        flashError(e?.message || 'Failed to update coin.');
       } finally {
         setBusyKey(null);
       }
     },
-    [inkey],
+    [inkey, flashError],
   );
 
   const freezeAllDust = useCallback(async () => {
@@ -272,11 +289,11 @@ export default function CoinsScreen({ visible, onClose }: Props) {
       }
       await load();
     } catch (e: any) {
-      setError(e?.message || 'Failed to freeze dust.');
+      flashError(e?.message || 'Failed to freeze dust.');
     } finally {
       setBulkBusy(false);
     }
-  }, [inkey, dustCoins, load]);
+  }, [inkey, dustCoins, load, flashError]);
 
   const saveLabel = useCallback(
     async (u: api.Utxo) => {

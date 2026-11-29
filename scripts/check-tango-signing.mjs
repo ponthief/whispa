@@ -431,36 +431,41 @@ if (data.endings) {
     t.cancelledLine('', 'a', 'alice', 'bob') === 'Cancelled');
 }
 
-console.log('a round that cannot be priced says what is required, and offers no smaller amount');
+console.log('a round that cannot be priced says what is required against what is selected');
 {
-  // Reported 2026-11-29: "They need to pick more coins or you both need to agree
-  // a smaller amount" - a proposal has one amount and no smaller one to agree.
-  // Proposer: one coin with 250 sats of headroom. Matcher: three coins whose
-  // extra inputs push the fee share past it (what was reported as Submit
-  // disabled with plenty selected).
+  // Reported 2026-11-29 and again 2026-11-30. A proposal has one amount, so
+  // there is no smaller one to agree, and the text is only required against
+  // selected - for the READER's own side first. Both sides pay the same fee
+  // share, so a proposer and a matcher who each put in 36,000 for a 35,750 round
+  // are both short, and the matcher used to be told about the proposer
+  // ("Required 36028 from them ... Fewer coins lower the fee").
   const coin = (n, amount) => ({ txid: n.toString(16).padStart(64, '0'), vout: 0, amount,
     pub_key: '00'.repeat(32) });
-  const aIn = [coin(1, 36_000)];
-  const bMany = [coin(2, 13_000), coin(3, 13_000), coin(4, 12_559)];
-  let err = '';
-  try { t.plan(aIn, bMany, 35_750, 8, 1, 'b'); } catch (e) { err = e.message; }
-  ok('the other side being short names the numbers', /^Required \d+ sats from them, they put in 36000\./.test(err), err);
-  ok('and, since the reader brought three coins, says fewer lowers the fee',
-    /Fewer coins lower the fee\.$/.test(err), err);
-  let one = '';
-  try { t.plan(aIn, [coin(5, 38_559)], 35_750, 8, 1, 'b'); } catch (e) { one = e.message; }
-  ok('one coin each is not told to bring fewer (it cannot)', !/Fewer coins/.test(one), one);
-  let mine = '';
-  try { t.plan([coin(6, 1_000)], [coin(7, 90_000)], 35_750, 8, 1, 'a'); } catch (e) { mine = e.message; }
+  const fail = (a, b, mine) => {
+    try { t.plan(a, b, 35_750, 8, 1, mine); return ''; } catch (e) { return e.message; }
+  };
+  const both = fail([coin(1, 36_000)], [coin(2, 18_000), coin(3, 18_000)], 'b');
+  ok('both short: the matcher is told about their own coins',
+    /^Required \d+ sats, selected 36000\.$/.test(both), both);
+  ok('and it names no "them"', !/them|they/.test(both), both);
+  const other = fail([coin(1, 36_000)], [coin(4, 90_000)], 'b');
+  const bothSay = fail([coin(1, 36_000)], [coin(4, 90_000)], 'a');
+  ok('only the other side short: required against what they selected',
+    /^Required \d+ sats, they selected 36000\.$/.test(other), other);
+  ok('the proposer reading the same round is told about their own side',
+    /^Required \d+ sats, they selected 90000\.$|^Required \d+ sats, selected 36000\.$/.test(bothSay), bothSay);
+  const mine = fail([coin(6, 1_000)], [coin(7, 90_000)], 'a');
   ok('your own side being short reads required against selected',
     /^Required \d+ sats, selected 1000\.$/.test(mine), mine);
-  for (const m of [err, one, mine]) {
-    ok('no message suggests a smaller amount or only more coins',
-      !/smaller amount|Pick more|pick more/.test(m), m);
+  for (const m of [both, other, mine]) {
+    ok('no advice, and no smaller amount',
+      !/smaller amount|Pick more|pick more|Fewer coins|lower the fee/.test(m), m);
   }
   const src = readFileSync(new URL('../src/services/tango.ts', import.meta.url), 'utf8')
     .replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
-  ok('the source says neither', !/smaller amount/.test(src));
+  ok('the source says neither', !/smaller amount|Fewer coins/.test(src));
+  ok('the reader\'s own side is checked first',
+    /sort\(\(x, y\) => Number\(y\[0\] === mine\) - Number\(x\[0\] === mine\)\)/.test(src));
 }
 
 console.log(

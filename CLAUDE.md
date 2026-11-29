@@ -766,24 +766,30 @@ word for word the day before is now "…for new proposal.", which follows the la
 instruction. `check:offers` asserts the old words absent from both clients.
 
 **A shortfall says required against selected, and offers no smaller amount**
-(*"there can't be smaller amount.. just show required amount vs. selected"*).
-`plan()` (both twins) said *"…agree a smaller amount"*; a proposal has one amount.
-Your own side short reads **"Required N sats, selected M."**; the other side short
-reads **"Required N sats from them, they put in M."**, with **"Fewer coins lower the
-fee."** added only when the reader brought more than one coin, because the fee grows
-with every input and that is the one thing the reader can still change. That is the
-reported case exactly: the proposer's single 36,000-sat coin had 250 sats of headroom
-over 35,750, the matcher's three coins (38,559 in all) added a fee share of 757, and
-no coin of the proposer's could change that. **The arithmetic was right and the
-message was wrong**; nothing about the first-pass "dearest shape" check changed.
-`check:signing:tango` runs the reported shape and pins the three messages.
+(*"there can't be smaller amount.. just want text what is required vs. selected"*,
+said twice). `plan()` (both twins) said *"…agree a smaller amount"*; a proposal has
+one amount. Your own side short reads **"Required N sats, selected M."**; only the
+other side short reads **"Required N sats, they selected M."** **The reader's own
+side is checked FIRST**, which is the second report: both sides pay the same fee
+share, so a proposer and a matcher who each put in 36,000 for a 35,750 round are
+both short by the same 28 sats, and checking the proposer first told the matcher
+*"Required 36028 from them, they put in 36000"* about someone else while their own
+selection was just as short. An earlier version added *"Fewer coins lower the fee"*;
+it was true (the fee grows with every input, so a matcher who brought two coins
+raised the proposer's share past the 250 sats of room their one coin had) and it was
+called nonsense, so **there is no advice in the message**. **Know what that costs:**
+a matcher who adds coins to cover their own side raises the fee, and can then be
+told the *other* side is short with nothing saying that one larger coin would have
+worked. `check:signing:tango` runs the both-short shape and pins the order.
 
 **A coin a live Tango holds cannot be frozen** (*"when user selects coins and makes an
 offer, he can freeze the coins"*). `PUT /utxos/{txid}/{vout}/frozen` refused nothing,
 so a proposer could freeze the coins their own proposal had reserved and take them out
-of the spendable set the round's checks read. It answers 409 *"That coin is in a
-Tango. Cancel the Tango to free it."* for a reserved coin when freezing; unfreezing is
-never refused. **Server only:** neither Coins screen hides the button for a reserved
+of the spendable set the round's checks read. It answers 409 *"Coins cannot be
+Frozen while in Tango."* for a reserved coin when freezing; unfreezing is
+never refused. **The refusal clears itself after four seconds** on both Coins screens
+(`flashError`; every other error there still stays until something clears it),
+where it used to sit until a reload (2026-11-30). **Server-side refusal only:** neither Coins screen hides the button for a reserved
 coin (they do not know the reserved set, see "Spendable means unfrozen"), so the user
 meets the refusal rather than a disabled control. *Freeze all dust* on the phone stops
 at the first refusal if a dust coin is in a Tango.

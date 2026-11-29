@@ -3,7 +3,7 @@ export default { name: 'UtxosView' }
 </script>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import * as api from '@/api'
@@ -72,6 +72,15 @@ const selectedWallet = ref(route.query.wallet_id || '')
 const hasKeys = computed(() => !!(selectedWallet.value && auth.hasWalletKeys(selectedWallet.value)))
 const loading        = ref(false)
 const error          = ref(null)
+// A refusal that belongs to one press (a coin in a Tango cannot be frozen) goes
+// away on its own; everything else in `error` stays until something clears it.
+let _flashTimer = null
+function flashError(msg, ms = 4000) {
+  error.value = msg
+  clearTimeout(_flashTimer)
+  _flashTimer = setTimeout(() => { if (error.value === msg) error.value = null }, ms)
+}
+onBeforeUnmount(() => clearTimeout(_flashTimer))
 const stateFilter    = ref('unspent')   // default to the bounded, day-to-day view
 const mempoolUrl     = ref('https://mempool.space')
 
@@ -251,7 +260,7 @@ async function toggleFrozen(u) {
     await api.setUtxoFrozen(auth.inkey, u.txid, u.vout, newState)
     u.frozen = newState
   } catch (e) {
-    error.value = 'Failed to update frozen state: ' + (e.message || 'unknown error')
+    flashError(e.detail || e.message || 'Could not update that coin.')
   }
 }
 

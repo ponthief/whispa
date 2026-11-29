@@ -147,24 +147,26 @@ export function plan(
   // the matcher — so the side matching a round was told "Their coins total …"
   // about the coins it had just picked itself. `mine` is which role the reader
   // is playing, so the labelling follows the person, not the protocol.
-  for (const [role, total, change, feeShare] of [
+  // THE READER'S OWN SIDE IS CHECKED FIRST (2026-11-30). Both sides pay the same
+  // fee share, so a matcher and a proposer who each put in 36,000 for a 35,750
+  // round are BOTH short, and checking 'a' first told the matcher about the
+  // proposer ("from them") while their own selection was exactly as short. The
+  // message is only what is required against what is selected: the amount is
+  // fixed by the proposal, there is no smaller one to suggest, and no advice
+  // about how many coins to bring (it was called nonsense, and on the other
+  // side's shortfall it was not the reader's to fix).
+  const sides = [
     ['a', aIn, aChange, aFee],
     ['b', bIn, bChange, bFee],
-  ] as const) {
+  ] as const;
+  const ordered = [...sides].sort((x, y) => Number(y[0] === mine) - Number(x[0] === mine));
+  for (const [role, total, change, feeShare] of ordered) {
     if (change < 0) {
       const need = denom + feeShare;
-      // The amount is fixed by the proposal, so there is no smaller one to
-      // suggest (2026-11-29): just what is required and what is there. When the
-      // SHORT side is the other one, the only thing the reader can still change
-      // is how many coins they bring, because the fee grows with every input;
-      // said only when they bring more than one, or it names a lever they do
-      // not have.
-      const readerCoins = mine === 'a' ? aInputs.length : bInputs.length;
       throw new Error(
         role === mine
           ? `Required ${need} sats, selected ${total}.`
-          : `Required ${need} sats from them, they put in ${total}.` +
-            (readerCoins > 1 ? ' Fewer coins lower the fee.' : ''),
+          : `Required ${need} sats, they selected ${total}.`,
       );
     }
   }

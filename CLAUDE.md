@@ -807,8 +807,8 @@ matcher over it is told **"You must only select N coins."** (1: *"…1 coin."*; 
 cannot be matched."*) by both clients' match preview and by
 `/accept`, which falls back to the shortfall only when the matcher is within the limit.
 The line over the coin list, which used to be a dim *"They put in 2 coins. Choose yours…"*
-that nobody read, is now one bold sentence, **"Select up to N coins that total X sats to
-Tango."** (*"Select 1 coin that totals…"*; no count when the round does not cap it), where X
+that nobody read, is now one bold sentence, **"Select N coins that total X sats to
+Tango."** (it said "up to" until 2026-12-01) (*"Select 1 coin that totals…"*; no count when the round does not cap it), where X
 is the amount plus the matcher's half of the fee **for the number of coins selected so
 far** (`matcherNeed`, 1 until something is picked) because the fee moves with the count.
 It is a plain statement of the constraint, with no advice (*Fewer coins lower the fee*
@@ -824,6 +824,29 @@ accepted, and **an existing proposal like that is not repaired**: it must be can
 and proposed again with more coins. `check:signing:tango` pins the limit against
 `plan()` itself, the lines, the room and that both clients use them;
 `tests/test_tango.py` pins the Python twin.
+
+**Round-screen copy, 2026-12-01** (asked as a list). The tab *CJ* is **Initiate** on both
+clients (and "not offered under Initiate" in the removed-partner note); the visibility
+choice *Connections only* is **Partners** (wire value `connections` unchanged, *Public*
+stays); the instruction over the match coin list is **orange and not bold**, and names the
+count (*"Select 2 coins that total X sats to Tango."*, no count when the round does not cap
+it) where it had said "up to"; *"<name> sent the proposal"* is gone (the row already says
+*with <name>*, so `statusLabel` is empty at PROPOSED and the web joins its meta line from
+what is there, `roundMeta`); *"Choose your coins to match the proposal."* is gone
+(`turnLine` is empty at PROPOSED for both sides; the Match button and the coin list are the
+prompt); and *"No change either side — nothing to work out…"* is **"Perfect Tango moves -
+no change for either partner."** `check:signing:display` pins each.
+
+**A proposal that comes down because its maker started a Tango is told** (same list: *"auto-cancel
+of the Proposal now happens correctly when user starts CJ with the partner. maybe issue a
+warning that proposal is being withdrawn?"*). `_take_down_unfundable_offers` already ran after
+`/propose` and `/accept`; both now return `withdrawn_proposals` (how many of the caller's own
+board proposals it closed) and both clients append **"Your proposal was withdrawn."** to the
+*Proposal sent.* / *Proposal matched.* toast (`withdrawnLine`). **Know what that is:** a notice
+after the fact, not a warning before it. A warning beforehand would need the clients to work
+out whether the coins about to be committed still fund the user's own proposals, which is
+the board's `can_fund` over the free coins, computed in a second place; it was not built.
+Say so if a confirm in front of Send/Match is what was meant.
 
 The Send **Confirm Broadcast** modal's rows had no gap, so a long address ran
 into its *Recipient* label; `.tx-detail-row` in `SendView.vue` now has one, the

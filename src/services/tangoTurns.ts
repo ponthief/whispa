@@ -247,6 +247,14 @@ export function waitingOnYouLine(names: Array<string | null | undefined>): strin
   return `Tango move from ${list} is on you.`;
 }
 
+/** The toast after a proposal is sent or a round is matched. The caller's own
+ *  board proposals come down when their coins go into a round they could no
+ *  longer fund, and finding one gone with nothing said is the report. */
+export function withdrawnLine(n: number | null | undefined): string {
+  if (!n || n < 1) return '';
+  return n === 1 ? 'Your proposal was withdrawn.' : 'Your proposals were withdrawn.';
+}
+
 export function turnLine(
   status: string,
   role: Side | null | undefined,
@@ -260,7 +268,9 @@ export function turnLine(
   if (!isMyTurn(status, role)) return '';
   switch (status) {
     case 'PROPOSED':
-      return 'Choose your coins to match the proposal.';
+      // Nothing: the Match button and the coin list under it are the prompt,
+      // and a line saying so was called unnecessary (2026-12-01).
+      return '';
     case 'ACCEPTED':
       return 'Approve it.';
     default:

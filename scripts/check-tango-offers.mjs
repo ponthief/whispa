@@ -65,7 +65,7 @@ ok('a span of time reads in words',
   board.formatDuration(45 * 60) === '45 minutes' && board.formatDuration(30) === '1 minute');
 ok('one coin is singular', board.coinsLabel(1) === '1 coin' && board.coinsLabel(3) === '3 coins');
 ok('visibility is worded',
-  board.visibilityLabel('connections') === 'Connections only' &&
+  board.visibilityLabel('connections') === 'Partners' &&
   board.visibilityLabel('anyone') === 'Public');
 ok('a new offer starts narrow: unknown or missing means connections',
   board.startingVisibility(null) === 'connections' &&

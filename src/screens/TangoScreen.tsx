@@ -798,7 +798,7 @@ export default function TangoScreen() {
       setPicked(new Set());
       setOffer(null);
       if (walletId) useDrafts.getState().clearTango(walletId);
-      setMsg('Proposal sent.');
+      setMsg(['Proposal sent.', tango.withdrawnLine(row.withdrawn_proposals)].filter(Boolean).join(' '));
       await load();
     } catch (e: any) {
       fail(e);
@@ -880,7 +880,7 @@ export default function TangoScreen() {
           keys.scanSecret, spend, all, !intend && !!amounts.b_change, pieces,
         );
 
-        await api.acceptTango(adminkey, row.id, {
+        const matched = await api.acceptTango(adminkey, row.id, {
           wallet_id: walletId,
           inputs: matchChosen.map(wire),
           mix_spks: own.mix.map(toHex),
@@ -896,7 +896,7 @@ export default function TangoScreen() {
         );
         setMatchFor(null);
         setMatchPicked(new Set());
-        setMsg('Proposal matched.');
+        setMsg(['Proposal matched.', tango.withdrawnLine(matched.withdrawn_proposals)].filter(Boolean).join(' '));
         await load();
       } catch (e) {
         fail(e);
@@ -1084,7 +1084,8 @@ export default function TangoScreen() {
 
   const statusLabel = (r: Row) => {
     switch (r.status) {
-      case 'PROPOSED': return `${actor(r, 'a')} sent the proposal`;
+      // Nothing: the row already names who it is with (2026-12-01).
+      case 'PROPOSED': return '';
       case 'ACCEPTED': return `${actor(r, 'b')} matched it`;
       case 'A_SIGNED': return `${actor(r, 'a')} approved it`;
       // BROADCAST means the transaction is on the network, not that it
@@ -1171,7 +1172,7 @@ export default function TangoScreen() {
         ) : null}
         {compact ? null : r.clean === true ? (
           <Text style={styles.good}>
-            No change either side — nothing to work out from the amounts.
+            Perfect Tango moves - no change for either partner.
           </Text>
         ) : null}
         {r.txid ? (
@@ -1348,7 +1349,7 @@ export default function TangoScreen() {
       <Block>
         <Chips<Tab>
           options={[
-            { key: 'mix', label: 'CJ' },
+            { key: 'mix', label: 'Initiate' },
             { key: 'offers', label: 'Proposals' },
             { key: 'people', label: 'Partners' },
             {
@@ -1757,7 +1758,7 @@ export default function TangoScreen() {
                       <Text style={styles.warn}>
                         They no longer have a wallet on {network}, so a Tango
                         with them cannot be built. Shown so you can see why and
-                        remove them; they are not offered under CJ.
+                        remove them; they are not offered under Initiate.
                       </Text>
                     ) : null}
                     <View style={{ height: space.xs }} />
@@ -1855,7 +1856,7 @@ const styles = StyleSheet.create({
   rowStatus: { ...type_.overline, color: colors.muted },
   rowAmount: { ...type_.body, color: colors.text, marginTop: 2 },
   rowMeta: { ...type_.caption, color: colors.muted, marginTop: 2 },
-  matchInstruction: { ...type_.body, color: colors.text, fontWeight: '600' },
+  matchInstruction: { ...type_.body, color: colors.primary },
   warn: { ...type_.caption, color: colors.primary, marginTop: 4 },
   good: { ...type_.caption, color: colors.green, marginTop: 4 },
   // Set in from the round it belongs to, so a list of rounds still reads as a

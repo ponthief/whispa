@@ -461,7 +461,7 @@ async function propose() {
     denom.value = ''
     mixPicked.value = new Set()
     if (offerId.value) clearOffer()
-    pushToast('Proposal sent.', { type: 'success' })
+    pushToast(['Proposal sent.', tango.withdrawnLine(row.withdrawn_proposals)].filter(Boolean).join(' '), { type: 'success' })
     tab.value = 'rounds'
     await load()
   } catch (e) {
@@ -708,7 +708,7 @@ async function submitMatch(r) {
       keys.scanSecret, spend, all, !intend && !!amounts.b_change, rPieces,
     )
 
-    await api.tangoAccept(auth.adminkey, r.id, {
+    const res = await api.tangoAccept(auth.adminkey, r.id, {
       wallet_id: selectedWallet.value,
       inputs: chosen.map(wireOf),
       mix_spks: own.mix.map(toHex),
@@ -720,7 +720,7 @@ async function submitMatch(r) {
     recordTangoCommit(r.id, selectedWallet.value, chosen, intend)
     matchFor.value = null
     matchPicked.value = new Set()
-    pushToast('Proposal matched.', { type: 'success' })
+    pushToast(['Proposal matched.', tango.withdrawnLine(res?.withdrawn_proposals)].filter(Boolean).join(' '), { type: 'success' })
     await load()
   } catch (e) {
     pushToast(e.detail || e.message || 'Could not match that Tango.', { type: 'error' })
@@ -933,7 +933,8 @@ function actor(r, side) {
 }
 function statusLabel(r) {
   switch (r.status) {
-    case 'PROPOSED':  return `${actor(r, 'a')} sent the proposal`
+    // Nothing: the row already names who it is with (2026-12-01).
+    case 'PROPOSED':  return ''
     case 'ACCEPTED':  return `${actor(r, 'b')} matched it`
     case 'A_SIGNED':  return `${actor(r, 'a')} approved it`
     // BROADCAST means the transaction is on the network, not that it
@@ -969,6 +970,12 @@ const signLabel = (r) => (r.status === 'A_SIGNED' ? 'Complete' : 'Approve')
 // and how far along the round is. Both from services/tango.ts so the phone and
 // the browser cannot describe the same round differently.
 const whatNow = (r) => tango.turnLine(r.status, r.role, partnerOf(r))
+// One line, joined only from what is there: a status that says nothing (a
+// proposal just sent) must not leave a dangling separator.
+const roundMeta = (r) => [
+  stepOf(r) ? `Step ${stepOf(r)} of ${TOTAL_STEPS}` : '',
+  statusLabel(r), whatNow(r), expiresIn(r),
+].filter(Boolean).join(' · ')
 const stepOf = (r) => tango.stepNumber(r.status)
 const TOTAL_STEPS = tango.STEPS.length
 
@@ -986,7 +993,7 @@ function expiresIn(r) {
     <div class="tg-tabs">
       <button class="btn btn-sm" :class="tab === 'mix' ? 'btn-primary' : 'btn-ghost'"
               title="Mini-coinjoin"
-              @click="tab = 'mix'; loadPartners(); loadFeeRates()">CJ</button>
+              @click="tab = 'mix'; loadPartners(); loadFeeRates()">Initiate</button>
       <button class="btn btn-sm" :class="tab === 'offers' ? 'btn-primary' : 'btn-ghost'"
               @click="openOffersTab">Proposals</button>
       <button class="btn btn-sm" :class="tab === 'connections' ? 'btn-primary' : 'btn-ghost'"
@@ -1348,7 +1355,7 @@ function expiresIn(r) {
                 <div v-if="c.on_network === false" class="text-xs text-dim">
                   They no longer have a wallet on {{ wallet?.network }}, so a
                   Tango with them cannot be built. Shown so you can see why and
-                  remove them; they are not offered under CJ.
+                  remove them; they are not offered under Initiate.
                 </div>
               </div>
               <button class="btn btn-ghost btn-sm" @click="removeContact(c)">Remove</button>
@@ -1395,11 +1402,7 @@ function expiresIn(r) {
                   <span class="mono">{{ fmtSats(r.denom_sats) }} each</span>
                 </div>
                 <div class="text-xs text-dim">
-                  <template v-if="stepOf(r)">
-                    Step {{ stepOf(r) }} of {{ TOTAL_STEPS }} ·
-                  </template>
-                  {{ statusLabel(r) }}<template v-if="whatNow(r)"> · {{ whatNow(r) }}</template>
-                  <span v-if="expiresIn(r)"> · {{ expiresIn(r) }}</span>
+                  {{ roundMeta(r) }}
                 </div>
                 <div v-if="r.fee_sats != null" class="text-xs text-dim">
                   your fee <span class="mono">{{ fmtSats(myFee(r)) }}</span> ·
@@ -1412,7 +1415,7 @@ function expiresIn(r) {
                   {{ myChangeDest(r) }}
                 </div>
                 <div v-if="r.clean === true" class="text-xs text-green">
-                  No change either side — nothing to work out from the amounts.
+                  Perfect Tango moves - no change for either partner.
                 </div>
               </div>
               <div style="display:flex; gap:0.5rem;">
@@ -1431,7 +1434,7 @@ function expiresIn(r) {
 
             <!-- match panel: their coins are already in, so this prices exactly -->
             <div v-if="matchFor === r.id" class="tg-finalize">
-              <p style="margin-top:0;font-weight:600;">{{ matchInstruction(r) }}</p>
+              <p style="margin-top:0;color:var(--orange);">{{ matchInstruction(r) }}</p>
               <div v-if="!selectable.length" class="text-dim text-xs">No spendable coins.</div>
               <table v-else class="tg-utxos">
                 <tbody>
@@ -1490,11 +1493,7 @@ function expiresIn(r) {
                   <span class="mono">{{ fmtSats(r.denom_sats) }} each</span>
                 </div>
                 <div class="text-xs text-dim">
-                  <template v-if="stepOf(r)">
-                    Step {{ stepOf(r) }} of {{ TOTAL_STEPS }} ·
-                  </template>
-                  {{ statusLabel(r) }}<template v-if="whatNow(r)"> · {{ whatNow(r) }}</template>
-                  <span v-if="expiresIn(r)"> · {{ expiresIn(r) }}</span>
+                  {{ roundMeta(r) }}
                 </div>
                 <div v-if="r.fee_sats != null" class="text-xs text-dim">
                   your fee <span class="mono">{{ fmtSats(myFee(r)) }}</span> ·

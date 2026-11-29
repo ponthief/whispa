@@ -1353,6 +1353,9 @@ export async function listConnectedPartners(
 
 export interface TangoRoundRow {
   id: string;
+  /** Set on the answer to propose and accept only: how many of the caller's own
+   *  board proposals came down because their coins went into this round. */
+  withdrawn_proposals?: number;
   status: string;
   network: string;
   a_username: string;

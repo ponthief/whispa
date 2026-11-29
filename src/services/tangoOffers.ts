@@ -140,7 +140,7 @@ export function coinsLabel(pieces: number): string {
 }
 
 export function visibilityLabel(v: OfferVisibility | string): string {
-  return v === 'anyone' ? 'Public' : 'Connections only';
+  return v === 'anyone' ? 'Public' : 'Partners';
 }
 
 /**

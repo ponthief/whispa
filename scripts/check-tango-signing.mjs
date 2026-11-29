@@ -491,7 +491,7 @@ console.log('a matcher with plenty of coins is told how many the round takes, no
     t.matcherLimitLine(1) === 'You must only select 1 coin.' &&
     t.matcherLimitLine(3) === 'You must only select 3 coins.');
   ok('the line over the coin list says what to select and what it totals',
-    t.matchInstructionLine(2, '36,201 sats') === 'Select up to 2 coins that total 36,201 sats to Tango.' &&
+    t.matchInstructionLine(2, '36,201 sats') === 'Select 2 coins that total 36,201 sats to Tango.' &&
     t.matchInstructionLine(1, '36,201 sats') === 'Select 1 coin that totals 36,201 sats to Tango.' &&
     t.matchInstructionLine(12, '36,201 sats') === 'Select coins that total 36,201 sats to Tango.');
   ok('what it must total moves with the number of coins, as the fee does',

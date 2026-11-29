@@ -150,7 +150,7 @@ export function matchInstructionLine(limit: number, needText: string): string {
   if (limit <= 0 || limit >= MATCHER_COIN_CAP) return `Select coins that total ${needText} to Tango.`;
   return limit === 1
     ? `Select 1 coin that totals ${needText} to Tango.`
-    : `Select up to ${limit} coins that total ${needText} to Tango.`;
+    : `Select ${limit} coins that total ${needText} to Tango.`;
 }
 
 /** Null when a proposal leaves room for MATCHER_COIN_ROOM matcher coins, else
@@ -890,6 +890,7 @@ export {
   isMyTurn,
   stepNumber,
   turnLine,
+  withdrawnLine,
   approvedLine,
   waitingOnYouLine,
   cancelledLine,

@@ -117,8 +117,7 @@ console.log('\nwhat each side is waiting for');
   // The turns that ARE yours name the act and stop. The sentences about what
   // happens next were cut on 2026-11-28 (the Complete button and its confirm
   // already say it).
-  eq('B matching', turnLine('PROPOSED', 'b', 'alice'),
-     'Choose your coins to match the proposal.');
+  eq('B matching', turnLine('PROPOSED', 'b', 'alice'), '');
   eq('A approving', turnLine('ACCEPTED', 'a', 'bob'), 'Approve it.');
   eq('B completing', turnLine('A_SIGNED', 'b', 'alice'), 'Complete it.');
   for (const [st, role] of [['PROPOSED', 'b'], ['ACCEPTED', 'a'], ['A_SIGNED', 'b']]) {
@@ -367,6 +366,32 @@ console.log('the short lines: who has the move, and no explaining the connection
   ok('the banner is drawn from who, not how many',
     /waitingOnYouLine\(tangoPendingNames\)/.test(app)
     && !/waiting on you —/.test(app) && !/expires if nobody acts/.test(app));
+}
+
+console.log('2026-12-01: Initiate, Partners, one line of orange, no restated username');
+{
+  const board = await import(new URL('../src/services/tangoOffers.ts', import.meta.url).href);
+  const { withdrawnLine } = await import(new URL('../src/services/tangoTurns.ts', import.meta.url).href);
+  ok('the visibility choice is Partners, the wire value is unchanged',
+    board.visibilityLabel('connections') === 'Partners' && board.visibilityLabel('anyone') === 'Public');
+  ok('a withdrawn proposal is told, and nothing is said when none was',
+    withdrawnLine(1) === 'Your proposal was withdrawn.' &&
+    withdrawnLine(2) === 'Your proposals were withdrawn.' &&
+    withdrawnLine(0) === '' && withdrawnLine(undefined) === '');
+  for (const f of ['src/views/TangoView.vue', 'src/screens/TangoScreen.tsx']) {
+    const src = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+    ok(`${f}: the tab is Initiate, not CJ`,
+      /Initiate/.test(src) && !/>CJ<|label: 'CJ'/.test(src));
+    ok(`${f}: the clean-round line is the user's own`,
+      /Perfect Tango moves - no change for either partner\./.test(src) &&
+      !/nothing to work out/.test(src));
+    ok(`${f}: a proposal does not restate who sent it`,
+      !/sent the proposal/.test(src));
+    ok(`${f}: the instruction line is orange and not bold`,
+      /matchInstruction/.test(src) && !/matchInstruction[^\n]*font-weight|matchInstruction: \{[^}]*fontWeight/.test(src));
+    ok(`${f}: the toast says a proposal was withdrawn`, /withdrawnLine\(/.test(src));
+  }
 }
 
 console.log('');

@@ -431,6 +431,38 @@ if (data.endings) {
     t.cancelledLine('', 'a', 'alice', 'bob') === 'Cancelled');
 }
 
+console.log('a round that cannot be priced says what is required, and offers no smaller amount');
+{
+  // Reported 2026-11-29: "They need to pick more coins or you both need to agree
+  // a smaller amount" - a proposal has one amount and no smaller one to agree.
+  // Proposer: one coin with 250 sats of headroom. Matcher: three coins whose
+  // extra inputs push the fee share past it (what was reported as Submit
+  // disabled with plenty selected).
+  const coin = (n, amount) => ({ txid: n.toString(16).padStart(64, '0'), vout: 0, amount,
+    pub_key: '00'.repeat(32) });
+  const aIn = [coin(1, 36_000)];
+  const bMany = [coin(2, 13_000), coin(3, 13_000), coin(4, 12_559)];
+  let err = '';
+  try { t.plan(aIn, bMany, 35_750, 8, 1, 'b'); } catch (e) { err = e.message; }
+  ok('the other side being short names the numbers', /^Required \d+ sats from them, they put in 36000\./.test(err), err);
+  ok('and, since the reader brought three coins, says fewer lowers the fee',
+    /Fewer coins lower the fee\.$/.test(err), err);
+  let one = '';
+  try { t.plan(aIn, [coin(5, 38_559)], 35_750, 8, 1, 'b'); } catch (e) { one = e.message; }
+  ok('one coin each is not told to bring fewer (it cannot)', !/Fewer coins/.test(one), one);
+  let mine = '';
+  try { t.plan([coin(6, 1_000)], [coin(7, 90_000)], 35_750, 8, 1, 'a'); } catch (e) { mine = e.message; }
+  ok('your own side being short reads required against selected',
+    /^Required \d+ sats, selected 1000\.$/.test(mine), mine);
+  for (const m of [err, one, mine]) {
+    ok('no message suggests a smaller amount or only more coins',
+      !/smaller amount|Pick more|pick more/.test(m), m);
+  }
+  const src = readFileSync(new URL('../src/services/tango.ts', import.meta.url), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+  ok('the source says neither', !/smaller amount/.test(src));
+}
+
 console.log(
   failed
     ? `\n${failed} check(s) failed`

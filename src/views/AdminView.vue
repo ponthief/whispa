@@ -107,7 +107,7 @@ async function removeBoardOffer(o) {
     await api.removeAdminTangoOffer(auth.adminkey, o.id)
     await loadBoardAdmin()
   } catch (e) {
-    boardError.value = e.detail || e.message || 'Could not take that offer down.'
+    boardError.value = e.detail || e.message || 'Could not take that proposal down.'
   } finally { boardBusy.value = '' }
 }
 
@@ -1016,11 +1016,11 @@ onBeforeUnmount(() => {
             <div class="field">
               <label style="display:flex;align-items:center;gap:8px">
                 <input type="checkbox" v-model="config.tango_board_enabled" />
-                Offers board on
+                Proposals board on
               </label>
               <span class="text-dim text-xs">
-                Off, no offer is listed or can be answered and none can be
-                posted. Rounds already proposed or running are not touched.
+                Off, no proposal is listed or can be answered and none can be
+                made. Rounds already proposed or running are not touched.
                 This is for this network only.
               </span>
             </div>
@@ -1194,14 +1194,14 @@ onBeforeUnmount(() => {
              against an advert that is gone. -->
         <div class="card" style="margin-top:20px">
           <div class="card-header">
-            <h2>Tango offers</h2>
+            <h2>Tango proposals</h2>
             <button class="btn btn-ghost btn-sm" :disabled="boardLoading" @click="loadBoardAdmin">
               {{ boardLoading ? 'Loading…' : '↻ Refresh' }}
             </button>
           </div>
           <div class="card-body">
             <div v-if="boardError" class="alert alert-warn" style="margin-bottom:12px">{{ boardError }}</div>
-            <div v-if="!boardOffers.length" class="text-dim text-sm">No open offers.</div>
+            <div v-if="!boardOffers.length" class="text-dim text-sm">No open proposals.</div>
             <div v-for="o in boardOffers" :key="o.id" class="tg-offer-admin">
               <div>
                 <b>{{ o.username }}</b>

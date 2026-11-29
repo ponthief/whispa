@@ -153,14 +153,18 @@ export function plan(
   ] as const) {
     if (change < 0) {
       const need = denom + feeShare;
+      // The amount is fixed by the proposal, so there is no smaller one to
+      // suggest (2026-11-29): just what is required and what is there. When the
+      // SHORT side is the other one, the only thing the reader can still change
+      // is how many coins they bring, because the fee grows with every input;
+      // said only when they bring more than one, or it names a lever they do
+      // not have.
+      const readerCoins = mine === 'a' ? aInputs.length : bInputs.length;
       throw new Error(
         role === mine
-          ? `Selected ${total} sats — ${need} needed (${denom} plus a ` +
-            `${feeShare} sat share of the fee). Pick more coins, or agree a ` +
-            `smaller amount.`
-          : `Their ${total} sats do not cover ${need} (${denom} plus a ` +
-            `${feeShare} sat share of the fee). They need to pick more coins, ` +
-            `or you both need to agree a smaller amount.`,
+          ? `Required ${need} sats, selected ${total}.`
+          : `Required ${need} sats from them, they put in ${total}.` +
+            (readerCoins > 1 ? ' Fewer coins lower the fee.' : ''),
       );
     }
   }
@@ -179,8 +183,7 @@ export function plan(
     const newB = bIn - denom - bFee;
     if (newA < 0 || newB < 0) {
       throw new Error(
-        'The fee moved above what one side’s coins can cover. Pick more ' +
-          'coins, or agree a smaller amount.',
+        'The fee moved above what one side’s coins can cover.',
       );
     }
     aChange = newA;

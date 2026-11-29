@@ -52,11 +52,11 @@ export function offerState(o: Pick<TangoOffer, 'busy' | 'proposed_by_me'>): Offe
   return 'open';
 }
 
-/** "1 proposal waiting", "2 proposals waiting", or '' when none. */
+/** "1 response waiting", "2 responses waiting", or '' when none. */
 export function waitingLine(n: number | undefined): string {
   const k = Math.max(0, Math.floor(n || 0));
   if (!k) return '';
-  return k === 1 ? '1 proposal waiting' : `${k} proposals waiting`;
+  return k === 1 ? '1 response waiting' : `${k} responses waiting`;
 }
 
 export interface TangoBoard {
@@ -201,12 +201,12 @@ export function takePausedLine(
 ): string {
   const left = takePausedLeft(b, fetchedAtMs, nowMs);
   return left > 0
-    ? `Taking offers is paused. You can take again in ${formatCountdown(left)}.`
+    ? `Taking proposals is paused. You can take again in ${formatCountdown(left)}.`
     : '';
 }
 
 /** What to say when Take is pressed on an offer that has gone since the list was read. */
-export const OFFER_UNAVAILABLE = 'That offer is no longer available.';
+export const OFFER_UNAVAILABLE = 'That proposal is no longer available.';
 
 /**
  * The offer with this id as the server's fresh list has it, if it can still be

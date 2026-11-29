@@ -522,8 +522,8 @@ export default function TangoScreen() {
     } catch (e: any) {
       setBoardError(
         /not found/i.test(e?.message || '')
-          ? 'Offers are not available on this server yet.'
-          : e?.message || 'Could not load offers.',
+          ? 'Proposals are not available on this server yet.'
+          : e?.message || 'Could not load proposals.',
       );
     }
   }, [inkey, network]);
@@ -557,11 +557,11 @@ export default function TangoScreen() {
     if (b.suspended_for > 0) {
       const left = board.secondsLeft(b.now + b.suspended_for, b.now, boardFetchedAt, nowMs);
       return left > 0
-        ? 'Posting is paused because proposals to your offers went unanswered. ' +
+        ? 'Posting is paused because responses to your proposals went unanswered. ' +
             `You can post again in ${board.formatCountdown(left)}.`
         : '';
     }
-    if (b.can_post === false) return 'Posting offers is switched off for this account.';
+    if (b.can_post === false) return 'Proposing is switched off for this account.';
     return '';
   }, [boardData, boardFetchedAt, nowMs]);
   // Why TAKING is closed right now (backed out of rounds the maker had matched),
@@ -622,11 +622,11 @@ export default function TangoScreen() {
         pieces: postPieces,
         visibility: postVisibility,
       });
-      setMsg('Offer posted.');
+      setMsg('Proposed.');
       await loadBoard();
     } catch (e: any) {
       setMsg(null);
-      setError(e?.message || 'Could not post that offer.');
+      setError(e?.message || 'Could not propose.');
     } finally {
       setBusy(null);
     }
@@ -639,12 +639,12 @@ export default function TangoScreen() {
       setError(null);
       try {
         await api.withdrawTangoOffer(adminkey, o.id);
-        setMsg('Offer withdrawn.');
+        setMsg('Proposal withdrawn.');
         // Proposals still waiting on it were cancelled with it.
         await Promise.all([loadBoard(), load()]);
       } catch (e: any) {
         setMsg(null);
-        setError(e?.message || 'Could not withdraw that offer.');
+        setError(e?.message || 'Could not withdraw that proposal.');
       } finally {
         setBusy(null);
       }
@@ -659,8 +659,8 @@ export default function TangoScreen() {
       return;
     }
     Alert.alert(
-      'Withdraw this offer?',
-      'The proposal waiting on it is cancelled and their coins are freed.',
+      'Withdraw this proposal?',
+      'The response waiting on it is cancelled and their coins are freed.',
       [
         { text: 'Keep it', style: 'cancel' },
         { text: 'Withdraw', style: 'destructive', onPress: () => void doWithdraw(o) },
@@ -777,7 +777,7 @@ export default function TangoScreen() {
       setPicked(new Set());
       setOffer(null);
       if (walletId) useDrafts.getState().clearTango(walletId);
-      setMsg('Offer sent.');
+      setMsg('Proposal sent.');
       await load();
     } catch (e: any) {
       fail(e);
@@ -818,7 +818,7 @@ export default function TangoScreen() {
       lines.push(`Your fee about ${fmtSats(preview.fee, hidden)}`);
       lines.push(preview.change ? `Your change ${fmtSats(preview.change, hidden)}` : 'No change');
     }
-    Alert.alert('Confirm your Tango offer', lines.join('\n'), [
+    Alert.alert('Confirm your Tango proposal', lines.join('\n'), [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Confirm', onPress: () => void sendProposal() },
     ]);
@@ -875,7 +875,7 @@ export default function TangoScreen() {
         );
         setMatchFor(null);
         setMatchPicked(new Set());
-        setMsg('Offer matched.');
+        setMsg('Proposal matched.');
         await load();
       } catch (e) {
         fail(e);
@@ -1063,7 +1063,7 @@ export default function TangoScreen() {
 
   const statusLabel = (r: Row) => {
     switch (r.status) {
-      case 'PROPOSED': return `${actor(r, 'a')} sent the offer`;
+      case 'PROPOSED': return `${actor(r, 'a')} sent the proposal`;
       case 'ACCEPTED': return `${actor(r, 'b')} matched it`;
       case 'A_SIGNED': return `${actor(r, 'a')} approved it`;
       // BROADCAST means the transaction is on the network, not that it
@@ -1333,7 +1333,7 @@ export default function TangoScreen() {
         <Chips<Tab>
           options={[
             { key: 'mix', label: 'CJ' },
-            { key: 'offers', label: 'Offers' },
+            { key: 'offers', label: 'Proposals' },
             { key: 'people', label: 'Partners' },
             {
               key: 'rounds',
@@ -1409,7 +1409,7 @@ export default function TangoScreen() {
                 <Text style={styles.rowMeta}>{board.BACKING_OUT_WARNING}</Text>
                 <View style={styles.rowActions}>
                   <Button
-                    label="Send offer"
+                    label="Send proposal"
                     onPress={propose}
                     busy={busy === 'propose'}
                     disabled={!chosen.length || !walletId || !!preview?.error}
@@ -1483,7 +1483,7 @@ export default function TangoScreen() {
                 }}
                 placeholder="sats each"
                 keyboardType="number-pad"
-                action="Send offer"
+                action="Send proposal"
                 onAction={propose}
                 actionBusy={busy === 'propose'}
                 actionDisabled={
@@ -1514,7 +1514,7 @@ export default function TangoScreen() {
             />
           </View>
 
-          <Group title="Post an offer">
+          <Group title="New proposal">
             <Block>
               <Text style={styles.rowMeta}>Amount each (sats)</Text>
               <Chips<number>
@@ -1563,7 +1563,7 @@ export default function TangoScreen() {
               ) : null}
               <View style={styles.centeredActions}>
                 <Button
-                  label="Post offer"
+                  label="Propose"
                   onPress={postOffer}
                   busy={busy === 'post-offer'}
                   disabled={
@@ -1574,14 +1574,14 @@ export default function TangoScreen() {
               </View>
               {atOfferLimit ? (
                 <Text style={styles.rowMeta}>
-                  {boardData?.max_open} offers are up. Withdraw one to post another.
+                  {boardData?.max_open} proposals are up. Withdraw one to make another.
                 </Text>
               ) : null}
             </Block>
           </Group>
 
           {myOffers.length ? (
-            <Group title="Your offers">
+            <Group title="Your proposals">
               <Block>
                 {myOffers.map((o) => (
                   <View key={o.id} style={styles.row}>
@@ -1620,11 +1620,11 @@ export default function TangoScreen() {
             </Group>
           ) : null}
 
-          <Group title="Open offers">
+          <Group title="Open proposals">
             <Block>
               {takeBlocked ? <Text style={styles.warn}>{takeBlocked}</Text> : null}
               {openOffers.length === 0 ? (
-                <Text style={styles.rowMeta}>No open offers.</Text>
+                <Text style={styles.rowMeta}>No open proposals.</Text>
               ) : (
                 openOffers.map((o) => (
                   <View key={o.id} style={styles.row}>

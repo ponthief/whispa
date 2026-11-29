@@ -748,6 +748,46 @@ the warning, no limit copied in); siLNt `tests/test_tango_offers.py` pins the
 windows, who is struck, the pause at propose and the table. Deploy siLNt first: it
 runs migration m049.
 
+### Proposals, a shortfall that says what it is, and a coin in a Tango cannot be frozen (2026-11-30)
+
+**Vocabulary (asked: *"change Offers in Tango to Proposals on buttons and text..
+button Post should say Propose"*).** A maker's board entry is a **proposal**; the tab
+is *Proposals*, the cards are *New proposal / Your proposals / Open proposals*, the
+button is **Propose**, and the toasts, confirms, errors, admin board card and the
+server's refusals and pushes all say proposal. The round flow follows (*Send Tango
+proposal*, *Proposal sent.*, *Proposal matched.*, *sent the proposal*). **What a taker
+sends back is now a "response"**, so the two never share a word: a maker's card says
+*1 response waiting* where it said *1 proposal waiting*, and *"Posting is paused
+because responses to your proposals went unanswered"*. **Not renamed, on purpose:**
+the wire values (`reject_reason` `offer taken` / `offer withdrawn`), the routes,
+`offer_id` and every identifier, because they are state in rows and files that
+already exist. The server's "No available coins for new offer." that was dictated
+word for word the day before is now "…for new proposal.", which follows the later
+instruction. `check:offers` asserts the old words absent from both clients.
+
+**A shortfall says required against selected, and offers no smaller amount**
+(*"there can't be smaller amount.. just show required amount vs. selected"*).
+`plan()` (both twins) said *"…agree a smaller amount"*; a proposal has one amount.
+Your own side short reads **"Required N sats, selected M."**; the other side short
+reads **"Required N sats from them, they put in M."**, with **"Fewer coins lower the
+fee."** added only when the reader brought more than one coin, because the fee grows
+with every input and that is the one thing the reader can still change. That is the
+reported case exactly: the proposer's single 36,000-sat coin had 250 sats of headroom
+over 35,750, the matcher's three coins (38,559 in all) added a fee share of 757, and
+no coin of the proposer's could change that. **The arithmetic was right and the
+message was wrong**; nothing about the first-pass "dearest shape" check changed.
+`check:signing:tango` runs the reported shape and pins the three messages.
+
+**A coin a live Tango holds cannot be frozen** (*"when user selects coins and makes an
+offer, he can freeze the coins"*). `PUT /utxos/{txid}/{vout}/frozen` refused nothing,
+so a proposer could freeze the coins their own proposal had reserved and take them out
+of the spendable set the round's checks read. It answers 409 *"That coin is in a
+Tango. Cancel the Tango to free it."* for a reserved coin when freezing; unfreezing is
+never refused. **Server only:** neither Coins screen hides the button for a reserved
+coin (they do not know the reserved set, see "Spendable means unfrozen"), so the user
+meets the refusal rather than a disabled control. *Freeze all dust* on the phone stops
+at the first refusal if a dust coin is in a Tango.
+
 The Send **Confirm Broadcast** modal's rows had no gap, so a long address ran
 into its *Recipient* label; `.tx-detail-row` in `SendView.vue` now has one, the
 label cannot shrink and the value is right-aligned.

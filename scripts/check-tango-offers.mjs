@@ -91,9 +91,30 @@ if (fs.existsSync(srv)) {
   console.log('skip the server wire values (siLNt is not beside this repo)');
 }
 
+console.log('the board says proposals, and its button says Propose');
+{
+  // Asked for 2026-11-29: "change Offers in Tango to Proposals on buttons and
+  // text.. button Post should say Propose". A maker's board entry is a proposal;
+  // what somebody sends back to it is a RESPONSE, so the two never share a word.
+  for (const [name, src] of [['web', read('src/views/TangoView.vue')], ['phone', read('src/screens/TangoScreen.tsx')]]) {
+    ok(`${name}: no Post offer / Offers tab / Post an offer left`,
+      !/Post offer|Post an offer|label: 'Offers'|>Offers</.test(src));
+    ok(`${name}: the button says Propose`, /'Propose'|label="Propose"/.test(src));
+    ok(`${name}: the headings say proposals`,
+      /Your proposals/.test(src) && /Open proposals/.test(src) && /No open proposals\./.test(src));
+    ok(`${name}: the toasts do not call it an offer`,
+      !/'Offer (sent|posted|withdrawn|matched)\.'/.test(src));
+  }
+  ok('the shared wording says proposal',
+    /Taking proposals is paused/.test(fs.readFileSync('src/services/tangoOffers.ts', 'utf8')) &&
+    board.OFFER_UNAVAILABLE === 'That proposal is no longer available.');
+  ok('a maker is told about RESPONSES waiting, never "proposals waiting"',
+    !/proposals? waiting/.test(board.waitingLine(2)) && board.waitingLine(1) === '1 response waiting');
+}
+
 console.log('the web page');
 const web = read('src/views/TangoView.vue');
-ok('it has an Offers tab', /tab === 'offers'/.test(web) && /openOffersTab/.test(web));
+ok('it has a Proposals tab', /tab === 'offers'/.test(web) && />Proposals</.test(web) && /openOffersTab/.test(web));
 ok('the list, amounts, coin splits and visibilities come from the server',
   /api\.tangoOffers\(/.test(web) && /boardData\?\.denominations/.test(web) &&
   /boardData\?\.visibilities/.test(web));
@@ -121,7 +142,7 @@ ok('no offer is shown to its own maker as one to take',
 
 console.log('the phone screen');
 const ph = read('src/screens/TangoScreen.tsx');
-ok('it has an Offers tab', /key: 'offers', label: 'Offers'/.test(ph) && /tab === 'offers'/.test(ph));
+ok('it has a Proposals tab', /key: 'offers', label: 'Proposals'/.test(ph) && /tab === 'offers'/.test(ph));
 ok('the list, amounts, coin splits and visibilities come from the server',
   /api\.listTangoOffers\(/.test(ph) && /boardData\?\.denominations/.test(ph) &&
   /boardData\?\.visibilities/.test(ph));
@@ -154,11 +175,11 @@ ok('the web Offers tab has a Refresh button that reloads the board',
 ok('the phone Offers tab has a Refresh button that reloads the board',
   /label="Refresh"[\s\S]{0,120}loadBoard\(\)/.test(ph));
 // "center Post offer button"
-ok('the web Post offer button sits in a centred container',
-  /class="of-actions"[\s\S]{0,400}Post offer/.test(web) &&
+ok('the web Propose button sits in a centred container',
+  /class="of-actions"[\s\S]{0,400}'Propose'/.test(web) &&
   /\.of-actions \{[^}]*justify-content: center/.test(fs.readFileSync('src/views/TangoView.vue', 'utf8')));
-ok('the phone Post offer button is centred too',
-  /centeredActions[\s\S]{0,260}label="Post offer"/.test(ph) && /centeredActions: \{[^}]*justifyContent: 'center'/.test(ph));
+ok('the phone Propose button is centred too',
+  /centeredActions[\s\S]{0,260}label="Propose"/.test(ph) && /centeredActions: \{[^}]*justifyContent: 'center'/.test(ph));
 // "Connections only is orange, Anyone is not": one look for every choice
 ok('the web visibility choice uses the same chip as the amounts, not primary/ghost buttons',
   /v-for="v in \(boardData\?\.visibilities[\s\S]{0,260}class="of-chip"/.test(web) &&
@@ -177,7 +198,7 @@ ok('an offer somebody proposed to reads proposed, one with all its places taken 
   board.offerState({ busy: true }) === 'busy' && board.offerState({}) === 'open');
 ok('the maker is told how many are waiting',
   board.waitingLine(0) === '' && board.waitingLine(undefined) === '' &&
-  board.waitingLine(1) === '1 proposal waiting' && board.waitingLine(2) === '2 proposals waiting');
+  board.waitingLine(1) === '1 response waiting' && board.waitingLine(2) === '2 responses waiting');
 for (const [name, src] of [['web', web], ['phone', ph]]) {
   ok(`${name}: a proposed or busy offer has no Take button`,
     /offerState\(o\) === 'proposed'/.test(src) && /offerState\(o\) === 'busy'/.test(src));
@@ -185,9 +206,9 @@ for (const [name, src] of [['web', web], ['phone', ph]]) {
     /waitingLine\(o\.waiting\)/.test(src) && />Answer</.test(src.replace(/label="Answer"/, '>Answer<')));
 }
 ok('web: withdrawing something with a proposal on it asks first',
-  /if \(o\.waiting && !confirm\(\s*'Withdraw this offer\?/.test(web));
+  /if \(o\.waiting && !confirm\(\s*'Withdraw this proposal\?/.test(web));
 ok('phone: withdrawing something with a proposal on it asks first',
-  /if \(!o\.waiting\) \{\s*void doWithdraw\(o\);\s*return;\s*\}\s*Alert\.alert\(\s*'Withdraw this offer\?'/.test(ph));
+  /if \(!o\.waiting\) \{\s*void doWithdraw\(o\);\s*return;\s*\}\s*Alert\.alert\(\s*'Withdraw this proposal\?'/.test(ph));
 ok('web: the board reloads when a round changes, not only on the poll',
   /watch\(\s*\(\) => rounds\.value\.map\(\(r\) => `\$\{r\.id\}:\$\{r\.status\}`\)\.join\('\|'\),\s*\(\) => \{ if \(tab\.value === 'offers'\) loadBoard\(\) \}/.test(web));
 ok('phone: the board reloads when a round changes',
@@ -233,7 +254,7 @@ console.log('a taker who backs out after the maker matched');
   ok('a device clock a year out gives the same pause',
     board.takePausedLeft(b({ take_suspended_for: 3600 }),
       50_000 + 31_536_000_000, 50_000 + 31_536_000_000) === 3600);
-  ok('the line says how long', /^Taking offers is paused\. You can take again in 1h 00m 00s\.$/
+  ok('the line says how long', /^Taking proposals is paused\. You can take again in 1h 00m 00s\.$/
     .test(board.takePausedLine(b({ take_suspended_for: 3600 }), 0, 0)));
   ok('a pause that has run out says nothing',
     board.takePausedLine(b({ take_suspended_for: 10 }), 0, 60_000) === '');

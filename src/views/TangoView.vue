@@ -441,7 +441,7 @@ async function propose() {
     denom.value = ''
     mixPicked.value = new Set()
     if (offerId.value) clearOffer()
-    pushToast('Offer sent.', { type: 'success' })
+    pushToast('Proposal sent.', { type: 'success' })
     tab.value = 'rounds'
     await load()
   } catch (e) {
@@ -489,8 +489,8 @@ async function loadBoard() {
     if (!res.pieces?.includes(postPieces.value)) postPieces.value = res.pieces?.[0] || 1
   } catch (e) {
     boardError.value = e.status === 404
-      ? 'Offers are not available on this server yet.'
-      : (e.detail || e.message || 'Could not load offers.')
+      ? 'Proposals are not available on this server yet.'
+      : (e.detail || e.message || 'Could not load proposals.')
   } finally { boardLoading.value = false }
 }
 
@@ -514,11 +514,11 @@ const postBlocked = computed(() => {
   if (b.suspended_for > 0) {
     const left = board.secondsLeft(b.now + b.suspended_for, b.now, boardFetchedAt.value, nowMs.value)
     if (left > 0) {
-      return `Posting is paused because proposals to your offers went unanswered. You can post again in ${board.formatCountdown(left)}.`
+      return `Posting is paused because responses to your proposals went unanswered. You can propose again in ${board.formatCountdown(left)}.`
     }
     return ''
   }
-  if (b.can_post === false) return 'Posting offers is switched off for this account.'
+  if (b.can_post === false) return 'Proposing is switched off for this account.'
   return ''
 })
 
@@ -578,10 +578,10 @@ async function postOffer() {
       pieces: postPieces.value,
       visibility: postVisibility.value,
     })
-    pushToast('Offer posted.', { type: 'success' })
+    pushToast('Proposed.', { type: 'success' })
     await loadBoard()
   } catch (e) {
-    pushToast(e.detail || e.message || 'Could not post that offer.', { type: 'error' })
+    pushToast(e.detail || e.message || 'Could not propose.', { type: 'error' })
   } finally { postingOffer.value = false }
 }
 
@@ -589,16 +589,16 @@ async function withdrawOffer(o) {
   // Withdrawing is not free once somebody has proposed: it cancels what is
   // waiting on it. Said before it happens rather than after.
   if (o.waiting && !confirm(
-    'Withdraw this offer? The proposal waiting on it is cancelled and their coins are freed.',
+    'Withdraw this proposal? The response waiting on it is cancelled and their coins are freed.',
   )) return
   try {
     await api.tangoWithdrawOffer(auth.adminkey, o.id)
-    pushToast('Offer withdrawn.', { type: 'success' })
+    pushToast('Proposal withdrawn.', { type: 'success' })
     // Proposals still waiting on it were cancelled with it, so the rounds list
     // this page holds is stale too.
     await Promise.all([loadBoard(), load()])
   } catch (e) {
-    pushToast(e.detail || e.message || 'Could not withdraw that offer.', { type: 'error' })
+    pushToast(e.detail || e.message || 'Could not withdraw that proposal.', { type: 'error' })
   }
 }
 
@@ -617,7 +617,7 @@ async function takeOffer(listed) {
     try {
       fresh = await api.tangoOffers(auth.inkey, wallet.value.network)
     } catch (e) {
-      pushToast(e.detail || e.message || 'Could not check that offer.', { type: 'error' })
+      pushToast(e.detail || e.message || 'Could not check that proposal.', { type: 'error' })
       return
     }
     boardData.value = fresh
@@ -700,7 +700,7 @@ async function submitMatch(r) {
     recordTangoCommit(r.id, selectedWallet.value, chosen, intend)
     matchFor.value = null
     matchPicked.value = new Set()
-    pushToast('Offer matched.', { type: 'success' })
+    pushToast('Proposal matched.', { type: 'success' })
     await load()
   } catch (e) {
     pushToast(e.detail || e.message || 'Could not match that Tango.', { type: 'error' })
@@ -913,7 +913,7 @@ function actor(r, side) {
 }
 function statusLabel(r) {
   switch (r.status) {
-    case 'PROPOSED':  return `${actor(r, 'a')} sent the offer`
+    case 'PROPOSED':  return `${actor(r, 'a')} sent the proposal`
     case 'ACCEPTED':  return `${actor(r, 'b')} matched it`
     case 'A_SIGNED':  return `${actor(r, 'a')} approved it`
     // BROADCAST means the transaction is on the network, not that it
@@ -968,7 +968,7 @@ function expiresIn(r) {
               title="Mini-coinjoin"
               @click="tab = 'mix'; loadPartners(); loadFeeRates()">CJ</button>
       <button class="btn btn-sm" :class="tab === 'offers' ? 'btn-primary' : 'btn-ghost'"
-              @click="openOffersTab">Offers</button>
+              @click="openOffersTab">Proposals</button>
       <button class="btn btn-sm" :class="tab === 'connections' ? 'btn-primary' : 'btn-ghost'"
               @click="tab = 'connections'; loadContacts(); _scheduleContactPoll()">
         Partners<span v-if="contactsIncoming.length" class="tg-badge">{{ contactsIncoming.length }}</span>
@@ -1129,7 +1129,7 @@ function expiresIn(r) {
                   :disabled="busy === 'propose' || !hasKeys || !partnerName || !denom ||
                              !mixChosen.length || !!mixPreview?.error"
                   @click="askPropose">
-            {{ busy === 'propose' ? 'Sending…' : 'Send Tango offer' }}
+            {{ busy === 'propose' ? 'Sending…' : 'Send Tango proposal' }}
           </button>
         </div>
       </div>
@@ -1156,7 +1156,7 @@ function expiresIn(r) {
       </div>
 
       <div class="card">
-        <div class="card-header">Post an offer</div>
+        <div class="card-header">New proposal</div>
         <div class="card-body of-body">
           <div class="of-field">
             <label class="text-dim text-xs">Amount each (sats)</label>
@@ -1193,17 +1193,17 @@ function expiresIn(r) {
             <button class="btn btn-primary"
                     :disabled="postingOffer || !hasKeys || !postDenom || atOfferLimit || !!postBlocked || !postAffordable"
                     @click="postOffer">
-              {{ postingOffer ? 'Posting…' : 'Post offer' }}
+              {{ postingOffer ? 'Proposing…' : 'Propose' }}
             </button>
           </div>
           <p v-if="atOfferLimit" class="text-dim text-xs of-hint" style="text-align:center">
-            {{ boardData.max_open }} offers are up. Withdraw one to post another.
+            {{ boardData.max_open }} proposals are up. Withdraw one to make another.
           </p>
         </div>
       </div>
 
       <div v-if="myOffers.length" class="card">
-        <div class="card-header">Your offers</div>
+        <div class="card-header">Your proposals</div>
         <div class="card-body of-body">
           <div v-for="o in myOffers" :key="o.id" class="of-row">
             <div class="of-main">
@@ -1224,10 +1224,10 @@ function expiresIn(r) {
       </div>
 
       <div class="card">
-        <div class="card-header">Open offers</div>
+        <div class="card-header">Open proposals</div>
         <div class="card-body of-body">
           <p v-if="takeBlocked" class="text-xs text-amber of-hint">{{ takeBlocked }}</p>
-          <div v-if="!openOffers.length" class="text-dim text-sm">No open offers.</div>
+          <div v-if="!openOffers.length" class="text-dim text-sm">No open proposals.</div>
           <div v-for="o in openOffers" :key="o.id" class="of-row">
             <div class="of-main">
               <div class="of-title"><b>{{ o.username }}</b></div>
@@ -1560,7 +1560,7 @@ function expiresIn(r) {
     <div v-if="showProposeConfirm" class="modal-overlay"
          @click.self="showProposeConfirm = false">
       <div class="card modal" style="max-width:420px">
-        <div class="card-header"><h2>Confirm your Tango offer</h2></div>
+        <div class="card-header"><h2>Confirm your Tango proposal</h2></div>
         <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
           <div class="tx-detail-row">
             <span>With</span><span class="mono">{{ partnerName }}</span>

@@ -114,10 +114,10 @@ export function cancelledLine(
     return 'Cancelled — the connection was removed';
   }
   if (text.toLowerCase() === OFFER_TAKEN) {
-    return 'Cancelled — they matched somebody else\u2019s proposal';
+    return 'Cancelled — they matched somebody else';
   }
   if (text.toLowerCase() === OFFER_WITHDRAWN) {
-    return 'Cancelled — the offer was withdrawn';
+    return 'Cancelled — the proposal was withdrawn';
   }
   if (text.toLowerCase() === OUT_OF_COINS) {
     // The side that matched another round first is the acceptor, `b`.
@@ -260,7 +260,7 @@ export function turnLine(
   if (!isMyTurn(status, role)) return '';
   switch (status) {
     case 'PROPOSED':
-      return 'Choose your coins to match the offer.';
+      return 'Choose your coins to match the proposal.';
     case 'ACCEPTED':
       return 'Approve it.';
     default:

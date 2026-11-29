@@ -218,6 +218,43 @@ for (const [name, src] of [['web', web], ['phone', ph]]) {
   ok(`${name}: no "Not this one" button`, !/Not this one/.test(src));
 }
 
+console.log('a taker who backs out after the maker matched');
+{
+  // Asked for 2026-11-29. The strikes, the pause and the step windows are the
+  // server's; what the clients hold is that the pause stops Take and says how
+  // long, that the warning is shown where somebody takes, and that nothing about
+  // the limits is copied into either app.
+  const b = (extra) => ({ now: 1_000_000, offers: [], ...extra });
+  ok('no pause field reads as not paused (an older server)',
+    board.takePausedLeft(b({}), 50_000, 50_000) === 0 && board.takePausedLine(b({}), 0, 0) === '');
+  ok('a pause counts down on the server clock',
+    board.takePausedLeft(b({ take_suspended_for: 3600 }), 50_000, 50_000) === 3600 &&
+    board.takePausedLeft(b({ take_suspended_for: 3600 }), 50_000, 110_000) === 3540);
+  ok('a device clock a year out gives the same pause',
+    board.takePausedLeft(b({ take_suspended_for: 3600 }),
+      50_000 + 31_536_000_000, 50_000 + 31_536_000_000) === 3600);
+  ok('the line says how long', /^Taking offers is paused\. You can take again in 1h 00m 00s\.$/
+    .test(board.takePausedLine(b({ take_suspended_for: 3600 }), 0, 0)));
+  ok('a pause that has run out says nothing',
+    board.takePausedLine(b({ take_suspended_for: 10 }), 0, 60_000) === '');
+  ok('a paused taker cannot take any offer', board.stillTakeable(
+    b({ take_suspended_for: 60, offers: [{ id: 'a' }] }), 'a') === null);
+  ok('and an unpaused one still can', board.stillTakeable(
+    b({ take_suspended_for: 0, offers: [{ id: 'a' }] }), 'a')?.id === 'a');
+  ok('the warning has no number in it', !/\d/.test(board.BACKING_OUT_WARNING) &&
+    /counts against you/.test(board.BACKING_OUT_WARNING));
+  for (const [name, src] of [['web', web], ['phone', ph]]) {
+    ok(`${name}: the warning is shown where somebody takes an offer`,
+      /board\.BACKING_OUT_WARNING/.test(src));
+    ok(`${name}: a pause disables Take and is worded on the list`,
+      /takeBlocked/.test(src) && /board\.takePausedLine\(/.test(src));
+    ok(`${name}: Take checks the pause before it opens the form`,
+      /takePausedLine\(fresh,/.test(src));
+    ok(`${name}: no strike limit or window copied from the server`,
+      !/STRIKE_LIMIT|STRIKE_WINDOW|STEP_WINDOW|take_suspended_for\s*[=:]\s*\d/.test(src));
+  }
+}
+
 console.log('Take re-checks the offer with the server first');
 {
   const live = (o) => ({ offers: [o] });
@@ -252,7 +289,7 @@ console.log('affordability: the server decides, the clients only draw it');
   ok('web: Take is disabled when it cannot be afforded', /!board\.canTake\(o\)/.test(web));
   ok('web: Post is disabled when the amount cannot be afforded',
     /!postAffordable/.test(web) && /board\.canPost\(boardData\.value, postDenom\.value\)/.test(web));
-  ok('phone: Take is disabled when it cannot be afforded', /disabled=\{!board\.canTake\(o\) \|\| taking\}/.test(ph));
+  ok('phone: Take is disabled when it cannot be afforded', /disabled=\{!board\.canTake\(o\) \|\| taking \|\| !!takeBlocked\}/.test(ph));
   ok('phone: Post is disabled when the amount cannot be afforded',
     /\|\| !postAffordable/.test(ph) && /board\.canPost\(boardData, postDenom\)/.test(ph));
   ok('the type carries both', /affordable\?: boolean;/.test(svc) &&

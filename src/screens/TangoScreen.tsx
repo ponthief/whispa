@@ -564,6 +564,12 @@ export default function TangoScreen() {
     if (b.can_post === false) return 'Posting offers is switched off for this account.';
     return '';
   }, [boardData, boardFetchedAt, nowMs]);
+  // Why TAKING is closed right now (backed out of rounds the maker had matched),
+  // worded from the server's `take_suspended_for` on the same clock.
+  const takeBlocked = useMemo(
+    () => board.takePausedLine(boardData, boardFetchedAt, nowMs),
+    [boardData, boardFetchedAt, nowMs],
+  );
   // The one the CJ tab is answering, kept fresh by the same clock so its
   // countdown moves too.
   const anyExpired = useMemo(
@@ -681,7 +687,13 @@ export default function TangoScreen() {
         return;
       }
       setBoardData(fresh);
-      setBoardFetchedAt(Date.now());
+      const fetchedAt = Date.now();
+      setBoardFetchedAt(fetchedAt);
+      const paused = board.takePausedLine(fresh, fetchedAt, fetchedAt);
+      if (paused) {
+        setError(paused);
+        return;
+      }
       const o = board.stillTakeable(fresh, listed.id);
       if (!o) {
         setError(board.OFFER_UNAVAILABLE);
@@ -1394,6 +1406,7 @@ export default function TangoScreen() {
             <Group title="Partner">
               <Block>
                 <Text style={styles.coinAmount}>{offer.username}</Text>
+                <Text style={styles.rowMeta}>{board.BACKING_OUT_WARNING}</Text>
                 <View style={styles.rowActions}>
                   <Button
                     label="Send offer"
@@ -1609,6 +1622,7 @@ export default function TangoScreen() {
 
           <Group title="Open offers">
             <Block>
+              {takeBlocked ? <Text style={styles.warn}>{takeBlocked}</Text> : null}
               {openOffers.length === 0 ? (
                 <Text style={styles.rowMeta}>No open offers.</Text>
               ) : (
@@ -1630,7 +1644,7 @@ export default function TangoScreen() {
                         <Button
                           label="Take"
                           small
-                          disabled={!board.canTake(o) || taking}
+                          disabled={!board.canTake(o) || taking || !!takeBlocked}
                           onPress={() => takeOffer(o)}
                         />
                       </View>

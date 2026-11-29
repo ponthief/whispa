@@ -514,8 +514,9 @@ is the **taker's**: in this design the proposer's coins lock at propose and the
 maker's do not, so a maker who posts and goes quiet holds other people's coins.
 
 - **A board proposal has 2 hours to be answered** (`ANSWER_WINDOW_SECONDS`), not
-  the round's 24. Accepting restores the full day, so an answered round is
-  an ordinary one. Told to the taker on the form (*"They have 2 hours to answer."*).
+  the round's 24. **Accepting no longer restores the full day** (2026-11-29, see
+  "A taker who backs out" below): each later step has its own two hours. The
+  2-hour answer window was told to the taker on the form and no longer is.
 - **Strikes.** A board proposal that expires still `PROPOSED` is a strike against
   the maker (read before the sweeper changes its status, or none would ever
   count). 3 in 24 hours takes their offers down and pauses posting until the
@@ -704,6 +705,48 @@ listed). If the second was meant, nothing here changes it.
 now runs **before** the duplicate check. It used to run after, so a maker whose
 stale offer was still up was told *"You already have that offer up."*, the wrong
 question. The client's own *"Not enough coins."* on a disabled Post is unchanged.
+
+### A taker who backs out after the maker matched (2026-11-29)
+
+Asked as *"if the public offer is made, the taker has funds locked and only maker
+can cancel it… or add a penalty fee"*, and **neither was built as asked**, for
+reasons worth keeping. Locking the taker in does not deter ghosting (a ghoster
+never cancels, they just stop), takes the honest exit away, and lets a maker who
+stops at the last step hold the taker's coins with only the maker able to end it;
+a cancellation fee cannot be collected because a cancelled round has no
+transaction and the server holds no money (it would need an escrow bond, which is
+custody, or a prepaid Lightning invoice, and Lightning has one place here).
+**Decided instead, and confirmed ("yes build 1-3"):**
+
+1. **Each step after the match has two hours** on a board round
+   (`STEP_WINDOW_SECONDS`, siLNt `helpers/tangooffers.py`), not the round's day:
+   the taker's approval from the match, and the maker's completion from the
+   approval (a fresh window, so what is left of the first is not all the maker
+   has). An ordinary round keeps its day. A ghost now locks the maker's coins for
+   two hours at most. **Know what that costs:** a maker who is away for more than
+   two hours between the taker's approval and completing loses the round, and a
+   slow taker has two hours from the match.
+2. **Taker strikes** (`tango_taker_strikes`, m049, its own table so the maker's and
+   taker's are never counted as each other's). A strike is a board round the maker
+   had matched (`ACCEPTED`) that the taker then **cancelled** or **let run out**.
+   Cancelling before the match is free, and so is cancelling after the taker has
+   approved, which is the way out of a maker who stopped answering. Three in 24
+   hours (the maker's limit and window, `suspended_for`) pauses taking: a board
+   proposal is refused with *"Taking offers is paused. You can take again in …"*
+   and `GET /tango/offers` carries `take_suspended_for`. Proposals to connections
+   are never affected. **Known limit:** a taker who cancels at `ACCEPTED` because
+   the maker's matched coin was spent meanwhile is struck for it; nothing here can
+   tell that from walking away. Not done: a strike for a maker who stalls at the
+   last step (the two hours bound it).
+3. **A one-line warning where somebody takes an offer** (*"Backing out after they
+   match counts against you."*, `BACKING_OUT_WARNING`), with no number in it: the
+   limits are the server's. A paused user sees the line and a disabled Take, and
+   Take re-checks the pause with the fresh list before opening the form.
+
+`check:offers` pins the clients (the pause on the server's clock, Take disabled,
+the warning, no limit copied in); siLNt `tests/test_tango_offers.py` pins the
+windows, who is struck, the pause at propose and the table. Deploy siLNt first: it
+runs migration m049.
 
 The Send **Confirm Broadcast** modal's rows had no gap, so a long address ran
 into its *Recipient* label; `.tx-detail-row` in `SendView.vue` now has one, the

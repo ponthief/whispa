@@ -66,6 +66,12 @@ export interface TangoBoard {
   suspended_for: number;
   /** False when the board is off, the user is off it, or they are paused. */
   can_post: boolean;
+  /**
+   * Seconds until this user may TAKE an offer again, 0 if they may. Set after
+   * they backed out of rounds the maker had already matched. Absent from an
+   * older server, which reads as not paused.
+   */
+  take_suspended_for?: number;
   /** How long a maker has to answer a proposal before it is cancelled. */
   answer_seconds: number;
   offers: TangoOffer[];
@@ -169,6 +175,36 @@ export function canPost(
   return !Array.isArray(list) || list.includes(denom);
 }
 
+/**
+ * Shown where somebody takes an offer. No number in it: how many strikes it takes
+ * and for how long is the server's business, and a figure written here would be
+ * one the server can change underneath it.
+ */
+export const BACKING_OUT_WARNING = 'Backing out after they match counts against you.';
+
+/** Seconds of the take pause left on the server's clock, 0 if none. */
+export function takePausedLeft(
+  b: Pick<TangoBoard, 'now' | 'take_suspended_for'> | null | undefined,
+  fetchedAtMs: number,
+  nowMs: number,
+): number {
+  const s = b?.take_suspended_for || 0;
+  if (!b || s <= 0) return 0;
+  return secondsLeft(b.now + s, b.now, fetchedAtMs, nowMs);
+}
+
+/** Why taking is closed to this user right now, or '' when it is not. */
+export function takePausedLine(
+  b: Pick<TangoBoard, 'now' | 'take_suspended_for'> | null | undefined,
+  fetchedAtMs: number,
+  nowMs: number,
+): string {
+  const left = takePausedLeft(b, fetchedAtMs, nowMs);
+  return left > 0
+    ? `Taking offers is paused. You can take again in ${formatCountdown(left)}.`
+    : '';
+}
+
 /** What to say when Take is pressed on an offer that has gone since the list was read. */
 export const OFFER_UNAVAILABLE = 'That offer is no longer available.';
 
@@ -178,9 +214,11 @@ export const OFFER_UNAVAILABLE = 'That offer is no longer available.';
  * Null otherwise. The list itself is the authority, so there is no clock here.
  */
 export function stillTakeable(
-  fresh: Pick<TangoBoard, 'offers'> | null | undefined,
+  fresh: Pick<TangoBoard, 'offers' | 'take_suspended_for'> | null | undefined,
   id: string,
 ): TangoOffer | null {
+  // A paused taker cannot take any of them, and the server would refuse.
+  if ((fresh?.take_suspended_for || 0) > 0) return null;
   const o = (fresh?.offers || []).find((x) => x.id === id);
   if (!o) return null;
   return offerState(o) === 'open' && canTake(o) ? o : null;

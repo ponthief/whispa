@@ -522,6 +522,12 @@ const postBlocked = computed(() => {
   return ''
 })
 
+// Why TAKING is closed to this person right now (they backed out of rounds the
+// maker had matched). Words the server's `take_suspended_for`, counted down on
+// its clock; '' when they may take.
+const takeBlocked = computed(() =>
+  board.takePausedLine(boardData.value, boardFetchedAt.value, nowMs.value))
+
 let _boardTimer = null
 let _boardPoll = null
 function startBoardTimers() {
@@ -616,6 +622,11 @@ async function takeOffer(listed) {
     }
     boardData.value = fresh
     boardFetchedAt.value = Date.now()
+    const paused = board.takePausedLine(fresh, boardFetchedAt.value, boardFetchedAt.value)
+    if (paused) {
+      pushToast(paused, { type: 'warn' })
+      return
+    }
     const o = board.stillTakeable(fresh, listed.id)
     if (!o) {
       pushToast(board.OFFER_UNAVAILABLE, { type: 'warn' })
@@ -1015,6 +1026,7 @@ function expiresIn(r) {
             <div class="tg-offer-line">
               <b>{{ offerTarget.username }}</b>
             </div>
+            <p class="text-xs text-dim of-hint">{{ board.BACKING_OUT_WARNING }}</p>
           </div>
           <div v-else class="field">
             <label class="text-dim text-xs">Partner</label>
@@ -1214,6 +1226,7 @@ function expiresIn(r) {
       <div class="card">
         <div class="card-header">Open offers</div>
         <div class="card-body of-body">
+          <p v-if="takeBlocked" class="text-xs text-amber of-hint">{{ takeBlocked }}</p>
           <div v-if="!openOffers.length" class="text-dim text-sm">No open offers.</div>
           <div v-for="o in openOffers" :key="o.id" class="of-row">
             <div class="of-main">
@@ -1231,7 +1244,7 @@ function expiresIn(r) {
               Busy
             </span>
             <button v-else class="btn btn-primary btn-sm"
-                    :disabled="!hasKeys || !board.canTake(o) || !!takingOffer"
+                    :disabled="!hasKeys || !board.canTake(o) || !!takingOffer || !!takeBlocked"
                     @click="takeOffer(o)">Take</button>
           </div>
         </div>

@@ -338,6 +338,15 @@ const matchPreview = computed(() => {
   }
 })
 
+/** The line over a match's coin list: what to select, and what it must total
+ *  for the number of coins selected so far (the fee moves with the count). */
+function matchInstruction(r) {
+  const aIn = parseInputs(r.a_inputs)
+  const limit = tango.maxMatcherCoins(aIn, r.denom_sats, r.fee_rate, r.pieces || 1)
+  const need = tango.matcherNeed(aIn, r.denom_sats, r.fee_rate, r.pieces || 1, matchChosen.value.length)
+  return tango.matchInstructionLine(limit, fmtSats(need))
+}
+
 // ── load ────────────────────────────────────────────────────────────────────
 async function load() {
   error.value = ''
@@ -1422,11 +1431,7 @@ function expiresIn(r) {
 
             <!-- match panel: their coins are already in, so this prices exactly -->
             <div v-if="matchFor === r.id" class="tg-finalize">
-              <p class="text-xs text-dim" style="margin-top:0;">
-                They put in {{ parseInputs(r.a_inputs).length }} coin(s). Choose
-                yours: you need the amount plus your half of the fee, and
-                anything over it comes back as change.
-              </p>
+              <p style="margin-top:0;font-weight:600;">{{ matchInstruction(r) }}</p>
               <div v-if="!selectable.length" class="text-dim text-xs">No spendable coins.</div>
               <table v-else class="tg-utxos">
                 <tbody>

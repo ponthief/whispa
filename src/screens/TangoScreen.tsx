@@ -346,6 +346,17 @@ export default function TangoScreen() {
     }
   }, [matchFor, matchChosen, rounds]);
 
+  // The line over a match's coin list: what to select, and what it must total
+  // for the number of coins selected so far (the fee moves with the count).
+  const matchInstruction = (r: Row) => {
+    const aIn = parseInputs(r.a_inputs);
+    const limit = tango.maxMatcherCoins(aIn, r.denom_sats, r.fee_rate, r.pieces || 1);
+    const need = tango.matcherNeed(
+      aIn, r.denom_sats, r.fee_rate, r.pieces || 1, matchChosen.length,
+    );
+    return tango.matchInstructionLine(limit, fmtSats(need, hidden));
+  };
+
   const startMatch = (r: Row) => {
     clearNotice();
     setMatchFor((cur) => (cur === r.id ? null : r.id));
@@ -1170,12 +1181,7 @@ export default function TangoScreen() {
             the user has to know to visit first. */}
         {mine && r.status === 'PROPOSED' && matchFor === r.id ? (
           <View style={styles.matchPanel}>
-            <Text style={styles.rowMeta}>
-              They put in {parseInputs(r.a_inputs).length} coin
-              {parseInputs(r.a_inputs).length === 1 ? '' : 's'}. Choose yours:
-              you need the amount plus your half of the fee, and anything over
-              comes back as change.
-            </Text>
+            <Text style={styles.matchInstruction}>{matchInstruction(r)}</Text>
             {selectable.length === 0 ? (
               <Text style={styles.rowMeta}>No spendable coins.</Text>
             ) : (
@@ -1849,6 +1855,7 @@ const styles = StyleSheet.create({
   rowStatus: { ...type_.overline, color: colors.muted },
   rowAmount: { ...type_.body, color: colors.text, marginTop: 2 },
   rowMeta: { ...type_.caption, color: colors.muted, marginTop: 2 },
+  matchInstruction: { ...type_.body, color: colors.text, fontWeight: '600' },
   warn: { ...type_.caption, color: colors.primary, marginTop: 4 },
   good: { ...type_.caption, color: colors.green, marginTop: 4 },
   // Set in from the round it belongs to, so a list of rounds still reads as a

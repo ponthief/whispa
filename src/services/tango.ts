@@ -128,9 +128,29 @@ export function maxMatcherCoins(
 
 export function matcherLimitLine(limit: number): string {
   if (limit <= 0) return 'This Tango cannot be matched.';
+  return limit === 1 ? 'You must only select 1 coin.' : `You must only select ${limit} coins.`;
+}
+
+/** What the matcher has to put in with `k` coins: the amount plus their half of
+ *  the fee, which moves with the number of coins. Mirrors plan()'s dearest shape. */
+export function matcherNeed(
+  aInputs: PayjoinInput[],
+  denom: number,
+  feeRate: number,
+  pieces = 1,
+  k = 1,
+): number {
+  const { fee } = estimate(aInputs.length + Math.max(1, k), 2 * (pieces || 1) + 2, feeRate);
+  return denom + splitFee(fee)[1];
+}
+
+/** The one line over the matcher's coin list. The count is only named when the
+ *  round caps it: otherwise any number of coins will do. */
+export function matchInstructionLine(limit: number, needText: string): string {
+  if (limit <= 0 || limit >= MATCHER_COIN_CAP) return `Select coins that total ${needText} to Tango.`;
   return limit === 1
-    ? 'This Tango takes only 1 coin from you.'
-    : `This Tango takes at most ${limit} coins from you.`;
+    ? `Select 1 coin that totals ${needText} to Tango.`
+    : `Select up to ${limit} coins that total ${needText} to Tango.`;
 }
 
 /** Null when a proposal leaves room for MATCHER_COIN_ROOM matcher coins, else

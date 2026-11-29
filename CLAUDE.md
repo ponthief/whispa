@@ -803,9 +803,14 @@ moment the matcher brings a second coin or two. The matcher's total is irrelevan
 the message "Required 36201 ... they selected 36000" was true about the proposer and
 read as a statement about the matcher's 122,665. `maxMatcherCoins` (TS) /
 `max_matcher_coins` (Python) is the most coins the proposer's own coins carry, and a
-matcher over it is told **"This Tango takes at most N coins from you."** (1: *"…only
-1 coin…"*; 0: *"This Tango cannot be matched."*) by both clients' match preview and by
+matcher over it is told **"You must only select N coins."** (1: *"…1 coin."*; 0: *"This Tango
+cannot be matched."*) by both clients' match preview and by
 `/accept`, which falls back to the shortfall only when the matcher is within the limit.
+The line over the coin list, which used to be a dim *"They put in 2 coins. Choose yours…"*
+that nobody read, is now one bold sentence, **"Select up to N coins that total X sats to
+Tango."** (*"Select 1 coin that totals…"*; no count when the round does not cap it), where X
+is the amount plus the matcher's half of the fee **for the number of coins selected so
+far** (`matcherNeed`, 1 until something is picked) because the fee moves with the count.
 It is a plain statement of the constraint, with no advice (*Fewer coins lower the fee*
 was rejected), and it is computed from the first check in `plan()` (the dearest shape)
 because dropping a change can only lower the fee. **And a proposal now has to leave

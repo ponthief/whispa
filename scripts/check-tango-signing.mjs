@@ -488,8 +488,15 @@ console.log('a matcher with plenty of coins is told how many the round takes, no
   ok('at a dearer rate fewer coins fit, and it never goes below zero', tight >= 0 && tight <= lim, tight);
   ok('the lines say the constraint and nothing else',
     t.matcherLimitLine(0) === 'This Tango cannot be matched.' &&
-    t.matcherLimitLine(1) === 'This Tango takes only 1 coin from you.' &&
-    t.matcherLimitLine(3) === 'This Tango takes at most 3 coins from you.');
+    t.matcherLimitLine(1) === 'You must only select 1 coin.' &&
+    t.matcherLimitLine(3) === 'You must only select 3 coins.');
+  ok('the line over the coin list says what to select and what it totals',
+    t.matchInstructionLine(2, '36,201 sats') === 'Select up to 2 coins that total 36,201 sats to Tango.' &&
+    t.matchInstructionLine(1, '36,201 sats') === 'Select 1 coin that totals 36,201 sats to Tango.' &&
+    t.matchInstructionLine(12, '36,201 sats') === 'Select coins that total 36,201 sats to Tango.');
+  ok('what it must total moves with the number of coins, as the fee does',
+    t.matcherNeed(a, 35_750, 1, 1, 2) > t.matcherNeed(a, 35_750, 1, 1, 1) &&
+    t.matcherNeed(a, 35_750, 1, 1, 0) === t.matcherNeed(a, 35_750, 1, 1, 1));
   ok('a proposal with no headroom for a few matcher coins is refused with required against selected',
     /^Required \d+ sats, selected 36000\.$/.test(t.proposalShortfall(a, 35_750, 2, 1) || ''),
     t.proposalShortfall(a, 35_750, 2, 1));
@@ -501,6 +508,9 @@ console.log('a matcher with plenty of coins is told how many the round takes, no
       .replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
     ok(`${f} says how many coins the round takes`,
       /maxMatcherCoins\(/.test(src) && /matcherLimitLine\(/.test(src));
+    ok(`${f} no longer says they put in coins, or that the round takes coins from you`,
+      !/They put in|Choose\s+yours|takes at most|takes only/.test(src));
+    ok(`${f} shows the instruction line`, /matchInstruction\(/.test(src));
     ok(`${f} leaves room for a matcher's coins in the proposal preview`,
       /proposalShortfall\(/.test(src));
   }

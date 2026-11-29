@@ -255,6 +255,15 @@ export function withdrawnLine(n: number | null | undefined): string {
   return n === 1 ? 'Your proposal was withdrawn.' : 'Your proposals were withdrawn.';
 }
 
+/** The line in the confirm in front of Send and Match when committing these coins
+ *  would bring the caller's own board proposals down. */
+export function willWithdrawLine(n: number | null | undefined, verb: 'Sending' | 'Matching'): string {
+  if (!n || n < 1) return '';
+  return n === 1
+    ? `${verb} this will withdraw your proposal.`
+    : `${verb} this will withdraw your proposals.`;
+}
+
 export function turnLine(
   status: string,
   role: Side | null | undefined,

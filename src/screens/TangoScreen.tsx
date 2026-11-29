@@ -577,10 +577,7 @@ export default function TangoScreen() {
     if (b.enabled === false) return 'The board is switched off right now.';
     if (b.suspended_for > 0) {
       const left = board.secondsLeft(b.now + b.suspended_for, b.now, boardFetchedAt, nowMs);
-      return left > 0
-        ? 'Posting is paused because responses to your proposals went unanswered. ' +
-            `You can post again in ${board.formatCountdown(left)}.`
-        : '';
+      return left > 0 ? board.bannedLine(left) : '';
     }
     if (b.can_post === false) return 'Proposing is switched off for this account.';
     return '';
@@ -818,7 +815,26 @@ export default function TangoScreen() {
     load, readPayoutIntent, offer, loadBoard,
   ]);
 
-  const propose = useCallback(() => {
+  // How many of this person's own board proposals putting these coins into a
+  // round would bring down. A failed read says none: the server still does it and
+  // the message afterwards still says so.
+  const proposalsAtRisk = useCallback(
+    async (coins: api.Utxo[]) => {
+      if (!inkey || !walletId) return 0;
+      try {
+        const res = await api.tangoProposalsAtRisk(inkey, {
+          wallet_id: walletId,
+          inputs: coins.map((c) => ({ txid: c.txid, vout: c.vout })),
+        });
+        return res?.withdrawn_proposals || 0;
+      } catch {
+        return 0;
+      }
+    },
+    [inkey, walletId],
+  );
+
+  const propose = useCallback(async () => {
     if (!adminkey || !walletId) return;
     const d = Number(denom);
     if (!Number.isFinite(d) || d <= 0) {
@@ -839,14 +855,35 @@ export default function TangoScreen() {
       lines.push(`Your fee about ${fmtSats(preview.fee, hidden)}`);
       lines.push(preview.change ? `Your change ${fmtSats(preview.change, hidden)}` : 'No change');
     }
+    const withdraw = tango.willWithdrawLine(await proposalsAtRisk(chosen), 'Sending');
+    if (withdraw) lines.push('', withdraw);
+    if (offer) lines.push('', board.strikeWarning(boardData));
     Alert.alert('Confirm your Tango proposal', lines.join('\n'), [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Confirm', onPress: () => void sendProposal() },
     ]);
   }, [
     adminkey, walletId, denom, partner, chosen, chosenTotal, pieces, preview,
-    hidden, sendProposal,
+    hidden, sendProposal, proposalsAtRisk, offer, boardData,
   ]);
+
+  // Matching puts these coins in a round, and a proposal of this person's own
+  // that they could no longer fund comes down: said before, not only after.
+  const confirmAccept = async (row: Row) => {
+    if (!matchChosen.length) {
+      void accept(row);
+      return;
+    }
+    const warn = tango.willWithdrawLine(await proposalsAtRisk(matchChosen), 'Matching');
+    if (!warn) {
+      void accept(row);
+      return;
+    }
+    Alert.alert('Match this Tango?', warn, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Continue', onPress: () => void accept(row) },
+    ]);
+  };
 
   // ── B: accept, which means deriving both of this side's outputs ──
   const accept = useCallback(
@@ -1154,6 +1191,9 @@ export default function TangoScreen() {
               : ''}
           </Text>
         ) : null}
+        {!compact && r.offer_id && tango.isMyTurn(r.status, side) ? (
+          <Text style={styles.warn}>{board.strikeWarning(boardData)}</Text>
+        ) : null}
         {!compact && r.fee_sats != null ? (
           <Text style={styles.rowMeta}>
             your fee {sats(side === 'a' ? r.a_fee_sats : r.b_fee_sats)} · {r.vsize} vB
@@ -1183,6 +1223,9 @@ export default function TangoScreen() {
         {mine && r.status === 'PROPOSED' && matchFor === r.id ? (
           <View style={styles.matchPanel}>
             <Text style={styles.matchInstruction}>{matchInstruction(r)}</Text>
+            {r.offer_id ? (
+              <Text style={styles.warn}>{board.strikeWarning(boardData)}</Text>
+            ) : null}
             {selectable.length === 0 ? (
               <Text style={styles.rowMeta}>No spendable coins.</Text>
             ) : (
@@ -1245,7 +1288,7 @@ export default function TangoScreen() {
               small
               label="Submit"
               busy={busy === r.id}
-              onPress={() => accept(r)} />
+              onPress={() => void confirmAccept(r)} />
           ) : null}
           {mine && r.status !== 'PROPOSED' ? (
             <Button small label={signLabel(r)} busy={busy === r.id}
@@ -1423,7 +1466,7 @@ export default function TangoScreen() {
             <Group title="Partner">
               <Block>
                 <Text style={styles.coinAmount}>{offer.username}</Text>
-                <Text style={styles.rowMeta}>{board.BACKING_OUT_WARNING}</Text>
+                <Text style={styles.warn}>{board.strikeWarning(boardData)}</Text>
                 <View style={styles.rowActions}>
                   <Button
                     label="Send proposal"
@@ -1578,6 +1621,7 @@ export default function TangoScreen() {
               ) : !postAffordable ? (
                 <Text style={styles.warn}>Not enough coins.</Text>
               ) : null}
+              <Text style={styles.warn}>{board.strikeWarning(boardData)}</Text>
               <View style={styles.centeredActions}>
                 <Button
                   label="Propose"

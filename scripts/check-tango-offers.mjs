@@ -124,7 +124,7 @@ console.log('the board says proposals, and its button says Propose');
       !/'Offer (sent|posted|withdrawn|matched)\.'/.test(src));
   }
   ok('the shared wording says proposal',
-    /Taking proposals is paused/.test(fs.readFileSync('src/services/tangoOffers.ts', 'utf8')) &&
+    /banned from the board/.test(fs.readFileSync('src/services/tangoOffers.ts', 'utf8')) &&
     board.OFFER_UNAVAILABLE === 'That proposal is no longer available.');
   ok('a maker is told about RESPONSES waiting, never "proposals waiting"',
     !/proposals? waiting/.test(board.waitingLine(2)) && board.waitingLine(1) === '1 response waiting');
@@ -257,6 +257,35 @@ for (const [name, src] of [['web', web], ['phone', ph]]) {
   ok(`${name}: no "Not this one" button`, !/Not this one/.test(src));
 }
 
+console.log('holding up a step is a strike for either seat, and the ban is warned about (2026-12-01)');
+{
+  const withNumbers = { step_seconds: 7200, strike_limit: 3, ban_seconds: 7 * 86400 };
+  const w = board.strikeWarning(withNumbers);
+  ok('the warning names the step window, the strikes and the ban, from the server numbers',
+    /Each step has 2 hours\./.test(w) && /3 strikes ban you from the board for 7 days\./.test(w), w);
+  ok('a different server number is a different warning (nothing is written in)',
+    /5 strikes ban you from the board for 14 days/.test(
+      board.strikeWarning({ ...withNumbers, strike_limit: 5, ban_seconds: 14 * 86400 })));
+  ok('an older server with no numbers gets the line with none',
+    board.strikeWarning({}) === board.BACKING_OUT_WARNING && board.strikeWarning(null) === board.BACKING_OUT_WARNING);
+  const src = fs.readFileSync('src/services/tangoOffers.ts', 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+  ok('no limit or length of ban is written into the service',
+    !/\b(3|7)\s*(strikes|days)\b/.test(src) && !/STRIKE_LIMIT|BAN_SECONDS\s*=/.test(src));
+  for (const [name, text] of [['web', web], ['phone', ph]]) {
+    ok(`${name}: the warning is on the new-proposal form, the match panel, the round on your turn and the propose confirm`,
+      (text.match(/board\.strikeWarning\(boardData/g) || []).length >= 4);
+    ok(`${name}: Send and Match ask the server which proposals would come down, before the confirm`,
+      /proposalsAtRisk\(/.test(text) && /tangoProposalsAtRisk\(/.test(text) && /willWithdrawLine\(/.test(text));
+    ok(`${name}: a failed read of that does not block the send`,
+      /catch \{\s*return 0/.test(text) || /catch\s*\{\s*return 0;?\s*\}/.test(text));
+  }
+  ok('the confirm lines are plain statements',
+    turns.willWithdrawLine(1, 'Sending') === 'Sending this will withdraw your proposal.' &&
+    turns.willWithdrawLine(2, 'Matching') === 'Matching this will withdraw your proposals.' &&
+    turns.willWithdrawLine(0, 'Sending') === '');
+}
+
 console.log('a taker who backs out after the maker matched');
 {
   // Asked for 2026-11-29. The strikes, the pause and the step windows are the
@@ -272,8 +301,10 @@ console.log('a taker who backs out after the maker matched');
   ok('a device clock a year out gives the same pause',
     board.takePausedLeft(b({ take_suspended_for: 3600 }),
       50_000 + 31_536_000_000, 50_000 + 31_536_000_000) === 3600);
-  ok('the line says how long', /^Taking proposals is paused\. You can take again in 1h 00m 00s\.$/
+  ok('the line says how long', /^You are banned from the board for holding up Tango steps\. You can come back in 1h 00m 00s\.$/
     .test(board.takePausedLine(b({ take_suspended_for: 3600 }), 0, 0)));
+  ok('a week is counted in days, not 167 hours',
+    board.formatCountdown(7 * 86400) === '7d 00h 00m' && board.formatDuration(7 * 86400) === '7 days');
   ok('a pause that has run out says nothing',
     board.takePausedLine(b({ take_suspended_for: 10 }), 0, 60_000) === '');
   ok('a paused taker cannot take any offer', board.stillTakeable(
@@ -284,7 +315,7 @@ console.log('a taker who backs out after the maker matched');
     /counts against you/.test(board.BACKING_OUT_WARNING));
   for (const [name, src] of [['web', web], ['phone', ph]]) {
     ok(`${name}: the warning is shown where somebody takes an offer`,
-      /board\.BACKING_OUT_WARNING/.test(src));
+      /board\.strikeWarning\(/.test(src));
     ok(`${name}: a pause disables Take and is worded on the list`,
       /takeBlocked/.test(src) && /board\.takePausedLine\(/.test(src));
     ok(`${name}: Take checks the pause before it opens the form`,

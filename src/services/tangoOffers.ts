@@ -74,6 +74,11 @@ export interface TangoBoard {
   take_suspended_for?: number;
   /** How long a maker has to answer a proposal before it is cancelled. */
   answer_seconds: number;
+  /** How long each step after the match has. */
+  step_seconds?: number;
+  /** Strikes that ban a user from the board, and for how long. The server's. */
+  strike_limit?: number;
+  ban_seconds?: number;
   offers: TangoOffer[];
   mine: TangoOffer[];
   denominations: number[];
@@ -119,6 +124,7 @@ export function formatCountdown(totalSeconds: number): string {
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   const r = s % 60;
+  if (s >= 86400) return `${Math.floor(s / 86400)}d ${two(h % 24)}h ${two(m)}m`;
   if (h > 0) return `${h}h ${two(m)}m ${two(r)}s`;
   if (m > 0) return `${m}m ${two(r)}s`;
   return `${r}s`;
@@ -127,6 +133,10 @@ export function formatCountdown(totalSeconds: number): string {
 /** "2 hours", "1 hour", "45 minutes" — a span of time in words, for copy. */
 export function formatDuration(totalSeconds: number): string {
   const s = Math.max(0, Math.floor(totalSeconds));
+  if (s >= 86400) {
+    const d = Math.round(s / 86400);
+    return d === 1 ? '1 day' : `${d} days`;
+  }
   if (s >= 3600) {
     const h = Math.round(s / 3600);
     return h === 1 ? '1 hour' : `${h} hours`;
@@ -182,6 +192,30 @@ export function canPost(
  */
 export const BACKING_OUT_WARNING = 'Backing out after they match counts against you.';
 
+/**
+ * The warning wherever somebody takes, matches or answers a board step: what
+ * holding one up costs, in the server's own numbers (2026-12-01: "user who holds
+ * up a tango step either maker or taker should have 3 strikes and then be banned
+ * for 7 days.. clear warning should be given about that"). An older server that
+ * sends no numbers gets the line that has none, because a figure written here
+ * would be one the server can change underneath it.
+ */
+export function strikeWarning(
+  b: Pick<TangoBoard, 'step_seconds' | 'strike_limit' | 'ban_seconds'> | null | undefined,
+): string {
+  if (!b?.strike_limit || !b.ban_seconds || !b.step_seconds) return BACKING_OUT_WARNING;
+  return (
+    `Each step has ${formatDuration(b.step_seconds)}. Letting one run out, or backing out ` +
+    `after they match, is a strike. ${b.strike_limit} strikes ban you from the board ` +
+    `for ${formatDuration(b.ban_seconds)}.`
+  );
+}
+
+/** Why the board is closed to somebody it has banned. One line for posting and taking. */
+export function bannedLine(left: number): string {
+  return `You are banned from the board for holding up Tango steps. You can come back in ${formatCountdown(left)}.`;
+}
+
 /** Seconds of the take pause left on the server's clock, 0 if none. */
 export function takePausedLeft(
   b: Pick<TangoBoard, 'now' | 'take_suspended_for'> | null | undefined,
@@ -201,7 +235,7 @@ export function takePausedLine(
 ): string {
   const left = takePausedLeft(b, fetchedAtMs, nowMs);
   return left > 0
-    ? `Taking proposals is paused. You can take again in ${formatCountdown(left)}.`
+    ? bannedLine(left)
     : '';
 }
 

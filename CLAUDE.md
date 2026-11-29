@@ -848,6 +848,51 @@ out whether the coins about to be committed still fund the user's own proposals,
 the board's `can_fund` over the free coins, computed in a second place; it was not built.
 Say so if a confirm in front of Send/Match is what was meant.
 
+### Holding up a step is a strike, three are a seven-day ban, and Send/Match warn first (2026-12-01)
+
+Asked as *"user who holds up a tango step either maker or taker should have 3 strikes
+and then be banned for 7 days.. clear warning should be given about that"*, and *"add a
+confirm before Send/Match warning the proposal will be withdrawn"*. **This supersedes the
+strike numbers in the two sections above** (3 in 24 hours, a pause until the oldest aged
+out, a taker pause kept apart from the maker's).
+
+- **Whose move it was.** On a board round the step is a strike for whoever let it run out:
+  the maker's unanswered proposal (PROPOSED), the taker's approval (ACCEPTED, or the taker
+  cancelling after the match), and now **the maker's completion (A_SIGNED)**, which was the
+  "not done" in the 2026-11-29 note. Ordinary rounds between connections carry no strikes:
+  the board is where strangers meet, and a partner you chose is not on a clock. Declining,
+  cancelling before the match and cancelling after the taker approved are still free.
+- **One ledger, one ban.** The maker's and taker's tables are two records and the same
+  strikes (`_board_ban` reads both). `STRIKE_LIMIT` (3) of them inside `STRIKE_WINDOW_SECONDS`
+  (30 days: how long a strike counts) ban the user from the board, to post **and** to take,
+  for `BAN_SECONDS` (7 days) **from the latest strike** (`suspended_for`). Two consequences,
+  both deliberate: a strike that lands during a ban (a round that was already running)
+  pushes it out; and a user who comes back after seven days still has their strikes, so one
+  more is another ban. Their open proposals are taken down when the ban starts
+  (`_after_strike`). The admin's *Ban from board* is a different, permanent switch.
+- **Told at each strike**, by push without a count or an amount ("Holding up a Tango step is a
+  strike. Enough of them ban you from the board."), and at the ban.
+- **The warning is the server's numbers.** `GET /tango/offers` carries `strike_limit`,
+  `ban_seconds` and `step_seconds`; `board.strikeWarning` words them (*"Each step has 2 hours.
+  Letting one run out, or backing out after they match, is a strike. 3 strikes ban you from
+  the board for 7 days."*) and shows it, in orange, on the Take form, the New-proposal form,
+  the match panel and the propose confirm of a board round, and under any board round on the
+  user's own turn. An older server with no numbers gets the old number-free line. The ban line
+  is one sentence for posting and taking (*"You are banned from the board for holding up
+  Tango steps. You can come back in 6d 23h 58m."*), the wire fields `suspended_for` and
+  `take_suspended_for` keep their names and both carry the ban.
+- **The confirm.** `POST /tango/proposals-at-risk` takes the outpoints about to go into a
+  round and answers how many of the caller's own board proposals would come down, with the same
+  `can_fund` over the same free coins `_take_down_unfundable_offers` uses afterwards, so the
+  warning and the act cannot disagree. Send adds *"Sending this will withdraw your proposal."*
+  to the propose confirm; Match asks *"Matching this will withdraw your proposal. Continue?"*
+  only when the answer is above zero (it had no confirm). **A failed read counts as none**: the
+  server still does it and the toast afterwards (*"Your proposal was withdrawn."*) still says so.
+  Deploy siLNt first: an older server has no such route and the clients fall back to no confirm.
+
+`tests/test_tango_offers.py` pins the arithmetic, the ledger, the sweep's three strikes and the
+endpoint; `check:offers` pins the warning, the numbers coming from the server and the confirm.
+
 The Send **Confirm Broadcast** modal's rows had no gap, so a long address ran
 into its *Recipient* label; `.tx-detail-row` in `SendView.vue` now has one, the
 label cannot shrink and the value is right-aligned.

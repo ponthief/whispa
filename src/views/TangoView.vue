@@ -423,7 +423,22 @@ const partnerName = ref('')
 // gathers it; propose() is what Confirm runs.
 const showProposeConfirm = ref(false)
 
-function askPropose() {
+// How many of this person's own board proposals sending or matching with these
+// coins would bring down. A failed read says none: the server still does it and
+// the toast afterwards still says so, so the cost of not knowing is a confirm
+// that was not shown.
+async function proposalsAtRisk(coins) {
+  try {
+    const res = await api.tangoProposalsAtRisk(auth.inkey, {
+      wallet_id: selectedWallet.value,
+      inputs: coins.map((c) => ({ txid: c.txid, vout: c.vout })),
+    })
+    return res?.withdrawn_proposals || 0
+  } catch { return 0 }
+}
+const withdrawNote = ref('')
+
+async function askPropose() {
   if (!selectedWallet.value) { pushToast('Pick a wallet.', { type: 'warn' }); return }
   if (!partnerName.value) {
     pushToast('Select your Tango partner.', { type: 'warn' }); return
@@ -435,6 +450,7 @@ function askPropose() {
   if (!mixChosen.value.length) {
     pushToast('Choose which of your coins go in.', { type: 'warn' }); return
   }
+  withdrawNote.value = tango.willWithdrawLine(await proposalsAtRisk(mixChosen.value), 'Sending')
   showProposeConfirm.value = true
 }
 
@@ -534,7 +550,7 @@ const postBlocked = computed(() => {
   if (b.suspended_for > 0) {
     const left = board.secondsLeft(b.now + b.suspended_for, b.now, boardFetchedAt.value, nowMs.value)
     if (left > 0) {
-      return `Posting is paused because responses to your proposals went unanswered. You can propose again in ${board.formatCountdown(left)}.`
+      return board.bannedLine(left)
     }
     return ''
   }
@@ -684,6 +700,10 @@ async function submitMatch(r) {
   if (!matchChosen.value.length) {
     pushToast('Choose which of your coins go in.', { type: 'warn' }); return
   }
+  // Matching puts these coins in a round, and a proposal of this person's own
+  // that they could no longer fund comes down: said before, not only after.
+  const warn = tango.willWithdrawLine(await proposalsAtRisk(matchChosen.value), 'Matching')
+  if (warn && !window.confirm(`${warn}\n\nContinue?`)) return
   busy.value = r.id
   try {
     const keys = await auth.getWalletKeys(selectedWallet.value)
@@ -1053,7 +1073,7 @@ function expiresIn(r) {
             <div class="tg-offer-line">
               <b>{{ offerTarget.username }}</b>
             </div>
-            <p class="text-xs text-dim of-hint">{{ board.BACKING_OUT_WARNING }}</p>
+            <p class="text-xs text-orange of-hint">{{ board.strikeWarning(boardData) }}</p>
           </div>
           <div v-else class="field">
             <label class="text-dim text-xs">Partner</label>
@@ -1216,6 +1236,7 @@ function expiresIn(r) {
           </div>
           <p v-if="postBlocked" class="text-xs text-amber of-hint">{{ postBlocked }}</p>
           <p v-else-if="!postAffordable" class="text-xs text-amber of-hint">Not enough coins.</p>
+          <p class="text-xs text-orange of-hint">{{ board.strikeWarning(boardData) }}</p>
           <div class="of-actions">
             <button class="btn btn-primary"
                     :disabled="postingOffer || !hasKeys || !postDenom || atOfferLimit || !!postBlocked || !postAffordable"
@@ -1404,6 +1425,9 @@ function expiresIn(r) {
                 <div class="text-xs text-dim">
                   {{ roundMeta(r) }}
                 </div>
+                <div v-if="r.offer_id && tango.isMyTurn(r.status, r.role)" class="text-xs text-orange">
+                  {{ board.strikeWarning(boardData) }}
+                </div>
                 <div v-if="r.fee_sats != null" class="text-xs text-dim">
                   your fee <span class="mono">{{ fmtSats(myFee(r)) }}</span> ·
                   {{ r.vsize }} vB
@@ -1435,6 +1459,7 @@ function expiresIn(r) {
             <!-- match panel: their coins are already in, so this prices exactly -->
             <div v-if="matchFor === r.id" class="tg-finalize">
               <p style="margin-top:0;color:var(--orange);">{{ matchInstruction(r) }}</p>
+              <p v-if="r.offer_id" class="text-orange text-xs" style="margin:0 0 0.5rem;">{{ board.strikeWarning(boardData) }}</p>
               <div v-if="!selectable.length" class="text-dim text-xs">No spendable coins.</div>
               <table v-else class="tg-utxos">
                 <tbody>
@@ -1494,6 +1519,9 @@ function expiresIn(r) {
                 </div>
                 <div class="text-xs text-dim">
                   {{ roundMeta(r) }}
+                </div>
+                <div v-if="r.offer_id && tango.isMyTurn(r.status, r.role)" class="text-xs text-orange">
+                  {{ board.strikeWarning(boardData) }}
                 </div>
                 <div v-if="r.fee_sats != null" class="text-xs text-dim">
                   your fee <span class="mono">{{ fmtSats(myFee(r)) }}</span> ·
@@ -1604,6 +1632,8 @@ function expiresIn(r) {
               <span class="mono">{{ mixPreview.change ? fmtSats(mixPreview.change) : 'none' }}</span>
             </div>
           </template>
+          <p v-if="withdrawNote" class="text-orange text-sm" style="margin:0">{{ withdrawNote }}</p>
+          <p v-if="offerTarget" class="text-orange text-xs" style="margin:0">{{ board.strikeWarning(boardData) }}</p>
           <div class="flex gap-2 justify-between" style="margin-top:8px">
             <button class="btn btn-ghost" @click="showProposeConfirm = false">Cancel</button>
             <button class="btn btn-primary" :disabled="busy === 'propose'" @click="propose">

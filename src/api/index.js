@@ -1260,6 +1260,16 @@ export async function adminAccountDelete(adminkey, identifier, confirmUsername, 
 // the PayJoin endpoints above it carries no key — the scripts are derived in
 // the page and the witnesses are signatures.
 
+// How many of the caller's own board proposals would come down if these coins
+// went into a round. A read: nothing is reserved.
+export async function tangoProposalsAtRisk(inkey, body) {
+  return req(`${SILNT}/api/v1/tango/proposals-at-risk`, {
+    method: 'POST',
+    headers: keyHeaders(inkey),
+    body: JSON.stringify(body),
+  })
+}
+
 export async function tangoPropose(adminkey, body) {
   return req(`${SILNT}/api/v1/tango/rounds`, {
     method: 'POST',

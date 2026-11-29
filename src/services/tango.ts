@@ -891,6 +891,7 @@ export {
   stepNumber,
   turnLine,
   withdrawnLine,
+  willWithdrawLine,
   approvedLine,
   waitingOnYouLine,
   cancelledLine,

@@ -917,6 +917,22 @@ of request rows now log (`BitMail request … created`, `… approved by …`, `
 `attached to wallet … (no request row)`, `Deleted N BitMail request row(s)`), because success on the
 request route logged nothing and its absence was read as "never requested".
 
+**Enforced where the record is written, not only in the routes** (2026-12-01, asked as
+*"make sure that setting bitmail in dns is not possible unless there is a record in the db and
+that it's not already set. only Admin should be able to set it"*). `create_bip353_record`
+(siLNt `helpers/bip353_cloudflare.py`) is the only function that writes one and it takes a
+required `request_id`: it refuses unless that row is pending or approved, its `final_username`
+is the name being written and its `sp_address` the address, and it refuses an existing record
+unless `allow_update` is passed, which only the admin's re-publish of an already-issued BitMail
+does. So the three callers (approval, the operator's direct publish, re-publish) each had to
+change: approval fixes `final_username` on the pending row first (`set_bip353_final_username`),
+the direct route creates its row first and cancels it if the write fails, and
+`tests/test_bitmail_publish_gate.py` runs the helper against stubs and pins that there are
+exactly three callers. **Know what that costs:** an approval whose Cloudflare write fails leaves
+its row pending with the name already set (retry is the same button), and a record someone
+creates in Cloudflare by hand is still outside all of this: nothing here can stop the DNS
+dashboard, only the tamper sweep notices.
+
 Not changed, and worth knowing: `PUT /wallet/{id}` still lets an owner attach an **existing** BitMail
 that resolves to that wallet's own SP address (it writes no request row, and now logs a warning), and a
 wallet delete removes all of that wallet's request rows, approved ones included.

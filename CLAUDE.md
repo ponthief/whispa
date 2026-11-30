@@ -897,6 +897,30 @@ The Send **Confirm Broadcast** modal's rows had no gap, so a long address ran
 into its *Recipient* label; `.tx-detail-row` in `SendView.vue` now has one, the
 label cannot shrink and the value is right-aligned.
 
+## BitMail is published only through the approval queue (2026-12-01)
+
+An admin was pinged *"New BitMail request"*, found no request row and no log line of it, and found
+the record **already in Cloudflare**, with the app's own comment on it (*"BIP-353 Silent Payment
+address — managed by WhiSPa"*) and `BIP-353 record created:` in the log. The record had been
+published without the queue: `POST /wallet/{id}/bip353/setup` took any signed-in user's username and
+wrote the TXT record itself, with no admin, no request row, no reserved-name or taken-name check, no
+cap, and an *update* of any record that already existed (Cloudflare's create here is create-or-update,
+so it could repoint somebody else's BitMail). No current button calls it (the web's old *Set up
+BitMail* modal is still in `WalletsView.vue` and is unreachable), so a cached older web bundle or a
+direct API call is how it was reached; **which one was not established.**
+
+It is **the operator's alone now** (`require_admin`), refuses a name that is reserved, taken or
+already published **before** it writes, and leaves an **approved request row** so Admin lists it and
+the lifetime cap, the burned slot and the tamper sweep see it. Users ask through `/bip353/request`.
+The request, the approval, a direct publish, a BitMail attached by a wallet update and every deletion
+of request rows now log (`BitMail request … created`, `… approved by …`, `published directly by admin`,
+`attached to wallet … (no request row)`, `Deleted N BitMail request row(s)`), because success on the
+request route logged nothing and its absence was read as "never requested".
+
+Not changed, and worth knowing: `PUT /wallet/{id}` still lets an owner attach an **existing** BitMail
+that resolves to that wallet's own SP address (it writes no request row, and now logs a warning), and a
+wallet delete removes all of that wallet's request rows, approved ones included.
+
 ## The matcher is switched and watched from the admin page
 
 Added 2026-11-15, asked for as *"run whispa-matcher as the system service… and

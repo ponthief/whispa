@@ -937,6 +937,31 @@ Not changed, and worth knowing: `PUT /wallet/{id}` still lets an owner attach an
 that resolves to that wallet's own SP address (it writes no request row, and now logs a warning), and a
 wallet delete removes all of that wallet's request rows, approved ones included.
 
+## The Boltz swap routes are off (2026-12-01)
+
+An account with a valid wallet used the swap routes against the instance's Lightning node
+(*"he has created valid whispa wallet, but then tried to abuse it using silnt_swap"*). Those
+routes (`/api/v1/swap/*`, siLNt `boltz_swap.py` and `boltz_refund_api.py`) took only LNbits'
+`require_admin_key`, which every wallet holder has, and not the trusted-device or two-factor
+gate the rest of the extension sits behind; and swap-in minted the invoice on whichever
+`wallet_id` the body named, with no check that it was the caller's. **Asked: make sure it is
+disabled and all the endpoints are unreachable.**
+
+They are **not mounted** unless `SILNT_SWAPS_ENABLED` is set (`helpers/swaps_switch.py`;
+`__init__.py` includes the two routers only under `if swaps_enabled():`), and each router also
+carries `require_swaps_enabled` as a router-level dependency that runs before authentication
+and answers the same 404 as a route that never existed. The swap-in ownership check was added
+(`data.wallet_id` must be the presented key's wallet). `tests/test_swaps_disabled.py` pins all of
+it; `tests/test_background_tasks.py`'s pin that the refund routes stay mounted was changed on
+purpose to "kept, but only behind the switch".
+
+**Know what that costs:** a swap that timed out can no longer be refunded by hand while the
+switch is off (the code and routes are kept, one env var and a restart bring them back). The
+refund loop was already unstarted. **Before turning it on again**, put these routes behind
+`require_trusted_device` and an ownership check on every one of them, not only swap-in.
+**The clients are unchanged**: anything in either app that offers a swap (swap funding on Send)
+will now get a 404 and show an error rather than being hidden.
+
 ## The matcher is switched and watched from the admin page
 
 Added 2026-11-15, asked for as *"run whispa-matcher as the system service… and

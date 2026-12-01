@@ -790,12 +790,15 @@ export default function TangoScreen() {
             committed, row.id, walletId, chosen, intend,
           ),
         );
+      const tookOffer = !!offer;
       setPartner('');
       setDenom('');
       setPicked(new Set());
       setOffer(null);
       if (walletId) useDrafts.getState().clearTango(walletId);
-      setMsg(['Proposal sent.', tango.withdrawnLine(row.withdrawn_proposals)].filter(Boolean).join(' '));
+      // The warning comes AFTER the offer is taken, not on the form that takes it.
+      setMsg(['Proposal sent.', tango.withdrawnLine(row.withdrawn_proposals),
+        tookOffer ? board.strikeWarning(boardData) : ''].filter(Boolean).join(' '));
       await load();
     } catch (e: any) {
       fail(e);
@@ -812,7 +815,7 @@ export default function TangoScreen() {
     }
   }, [
     adminkey, walletId, denom, partner, chosen, pieces, network, committed,
-    load, readPayoutIntent, offer, loadBoard,
+    load, readPayoutIntent, offer, loadBoard, boardData,
   ]);
 
   // How many of this person's own board proposals putting these coins into a
@@ -1190,6 +1193,9 @@ export default function TangoScreen() {
               : ''}
           </Text>
         ) : null}
+        {!compact && r.offer_id && tango.isMyTurn(r.status, side) ? (
+          <Text style={styles.warn}>{board.strikeWarning(boardData)}</Text>
+        ) : null}
         {!compact && r.fee_sats != null ? (
           <Text style={styles.rowMeta}>
             your fee {sats(side === 'a' ? r.a_fee_sats : r.b_fee_sats)} · {r.vsize} vB
@@ -1469,7 +1475,6 @@ export default function TangoScreen() {
             <Group title="Partner">
               <Block>
                 <Text style={styles.coinAmount}>{offer.username}</Text>
-                <Text style={styles.warn}>{board.strikeWarning(boardData)}</Text>
                 <View style={styles.rowActions}>
                   <Button
                     label="Send proposal"

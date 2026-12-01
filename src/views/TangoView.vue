@@ -476,8 +476,11 @@ async function propose() {
     recordTangoCommit(row.id, selectedWallet.value, mixChosen.value, intend)
     denom.value = ''
     mixPicked.value = new Set()
-    if (offerId.value) clearOffer()
-    pushToast(['Proposal sent.', tango.withdrawnLine(row.withdrawn_proposals)].filter(Boolean).join(' '), { type: 'success' })
+    const tookOffer = !!offerId.value
+    if (tookOffer) clearOffer()
+    // The warning comes AFTER the offer is taken, not on the form that takes it.
+    pushToast(['Proposal sent.', tango.withdrawnLine(row.withdrawn_proposals),
+      tookOffer ? board.strikeWarning(boardData.value) : ''].filter(Boolean).join(' '), { type: 'success' })
     tab.value = 'rounds'
     await load()
   } catch (e) {
@@ -1073,7 +1076,6 @@ function expiresIn(r) {
             <div class="tg-offer-line">
               <b>{{ offerTarget.username }}</b>
             </div>
-            <p class="text-xs text-orange of-hint">{{ board.strikeWarning(boardData) }}</p>
           </div>
           <div v-else class="field">
             <label class="text-dim text-xs">Partner</label>
@@ -1424,6 +1426,9 @@ function expiresIn(r) {
                 <div class="text-xs text-dim">
                   {{ roundMeta(r) }}
                 </div>
+                <div v-if="r.offer_id && tango.isMyTurn(r.status, r.role)" class="text-xs text-orange">
+                  {{ board.strikeWarning(boardData) }}
+                </div>
                 <div v-if="r.fee_sats != null" class="text-xs text-dim">
                   your fee <span class="mono">{{ fmtSats(myFee(r)) }}</span> ·
                   {{ r.vsize }} vB
@@ -1514,6 +1519,9 @@ function expiresIn(r) {
                 </div>
                 <div class="text-xs text-dim">
                   {{ roundMeta(r) }}
+                </div>
+                <div v-if="r.offer_id && tango.isMyTurn(r.status, r.role)" class="text-xs text-orange">
+                  {{ board.strikeWarning(boardData) }}
                 </div>
                 <div v-if="r.fee_sats != null" class="text-xs text-dim">
                   your fee <span class="mono">{{ fmtSats(myFee(r)) }}</span> ·

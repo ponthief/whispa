@@ -908,14 +908,17 @@ it only before tango taken"* and *"user with 120k sats was able to make 2 propos
   and the limit is still one number, so putting a count back is one edit. **Know what that costs:**
   there is no longer a warning strike; the first time somebody lets a step run out they are
   banned. The strike push says only that a step ran out of time.
-- **One sentence, in the server's numbers, shown once**: `strikeWarning` is *"Complete your Tango
-  steps within 2 hours or risk being banned from new Tango for a day."* from `step_seconds` and
-  `ban_seconds` (an older server gets the same sentence without the figures,
-  `STEP_WARNING_PLAIN`). It is on the **Take form only**, the Initiate screen a user is sent to
-  after pressing Take, and was removed from the New-proposal form, the match panel, a round on
-  the user's turn and both confirms. The strike count and `strike_limit` are no longer read by
-  either client. `check:offers` pins the sentence, that it counts no strikes, and that each client
-  uses it exactly once.
+- **One sentence, in the server's numbers, shown AFTER an offer is taken** (2026-12-01, the same
+  day: *"text about the ban should not be on Initiate page!! only after user has taken it the ban
+  message should kick in"*, which corrects *"show it only before tango taken"*, read as the Take
+  form): `strikeWarning` is *"Complete your Tango steps within 2 hours or risk being banned from
+  new Tango for a day."* from `step_seconds` and `ban_seconds` (an older server gets the same
+  sentence without the figures, `STEP_WARNING_PLAIN`). It is **not** on the Initiate form, Take or
+  ordinary, nor on the New-proposal form, the match panel or a confirm. It is in the **"Proposal
+  sent." toast** a taker gets after answering an offer, and under a **board round on the user's
+  own turn** in Rounds. The strike count and `strike_limit` are no longer read by either client.
+  `check:offers` pins the sentence, that it counts no strikes, where it is, and that it is not on
+  the Take form.
 - **Proposals are counted together.** A proposal holds no coins, but the same coins cannot back
   60k and 120k when the wallet has 120k. Posting refuses with *"Not enough coins for another
   proposal."* unless the free coins cover this proposal **and the ones already up** plus the one

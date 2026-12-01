@@ -276,9 +276,11 @@ console.log('holding up a step is a strike for either seat, and the ban is warne
   ok('no limit or length of ban is written into the service',
     !/\b(3|7)\s*(strikes|days)\b/.test(src) && !/STRIKE_LIMIT|BAN_SECONDS\s*=/.test(src));
   for (const [name, text] of [['web', web], ['phone', ph]]) {
-    ok(`${name}: the warning is shown once, where somebody takes an offer, and nowhere else`,
-      (text.match(/board\.strikeWarning\(boardData/g) || []).length === 1);
-    ok(`${name}: it is not on the new-proposal form, the match panel, a round or a confirm`,
+    ok(`${name}: the warning comes AFTER an offer is taken: in the Proposal sent toast and on a board round on your turn`,
+      (text.match(/board\.strikeWarning\(boardData/g) || []).length === (name === 'web' ? 3 : 2) &&
+      /tookOffer \? board\.strikeWarning\(/.test(text));
+    ok(`${name}: it is not on the form that takes the offer (the Partner block), the new-proposal form, the match panel or a confirm`,
+      !/(offerTarget\.username|offer\.username)[\s\S]{0,160}strikeWarning/.test(text) &&
       !/strikeWarning[^\n]*\n?[^\n]*(postBlocked|matchInstruction|willWithdrawLine)/.test(text));
     ok(`${name}: Send and Match ask the server which proposals would come down, before the confirm`,
       /proposalsAtRisk\(/.test(text) && /tangoProposalsAtRisk\(/.test(text) && /willWithdrawLine\(/.test(text));
@@ -325,7 +327,7 @@ console.log('a taker who backs out after the maker matched');
   ok('and an unpaused one still can', board.stillTakeable(
     b({ take_suspended_for: 0, offers: [{ id: 'a' }] }), 'a')?.id === 'a');
   for (const [name, src] of [['web', web], ['phone', ph]]) {
-    ok(`${name}: the warning is shown where somebody takes an offer`,
+    ok(`${name}: the strike warning is wired in`,
       /board\.strikeWarning\(/.test(src));
     ok(`${name}: a pause disables Take and is worded on the list`,
       /takeBlocked/.test(src) && /board\.takePausedLine\(/.test(src));

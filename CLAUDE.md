@@ -928,6 +928,15 @@ it only before tango taken"* and *"user with 120k sats was able to make 2 propos
   and proposals that were already up are not repaired until the next Send, Match or ban sweep
   takes the newer ones down.
 
+**Pressing Initiate while answering an offer returns to the ordinary form** (2026-12-01: *"when
+you press Take it takes you to Initiate but user can only make new proposal to user who proposed
+him"*). Take opens the Initiate form locked to the offer's maker, amount and split, and the only
+things that released it were leaving the tab or sending, so pressing **Initiate** again did
+nothing and the user was stuck on that one partner. It now drops the offer on both clients (the
+removed *Not this one* button is not back; the tab is the way out). **This is an inference from a
+one-line report**: if the complaint was that the locked partner is wrong, or that a taker should
+be able to propose to someone else *with* the offer's terms, that is a different change.
+
 The Send **Confirm Broadcast** modal's rows had no gap, so a long address ran
 into its *Recipient* label; `.tx-detail-row` in `SendView.vue` now has one, the
 label cannot shrink and the value is right-aligned.

@@ -1013,7 +1013,7 @@ function expiresIn(r) {
     <div class="tg-tabs">
       <button class="btn btn-sm" :class="tab === 'mix' ? 'btn-primary' : 'btn-ghost'"
               title="Mini-coinjoin"
-              @click="tab = 'mix'; loadPartners(); loadFeeRates()">Initiate</button>
+              @click="if (offerId) clearOffer(); tab = 'mix'; loadPartners(); loadFeeRates()">Initiate</button>
       <button class="btn btn-sm" :class="tab === 'offers' ? 'btn-primary' : 'btn-ghost'"
               @click="openOffersTab">Proposals</button>
       <button class="btn btn-sm" :class="tab === 'connections' ? 'btn-primary' : 'btn-ghost'"

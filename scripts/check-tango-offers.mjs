@@ -291,6 +291,14 @@ console.log('holding up a step is a strike for either seat, and the ban is warne
     turns.willWithdrawLine(0, 'Sending') === '');
 }
 
+console.log('pressing Initiate while answering an offer returns to the ordinary form (2026-12-01)');
+{
+  ok('web: the Initiate button clears the offer it was locked to',
+    /if \(offerId\) clearOffer\(\); tab = 'mix'/.test(web));
+  ok('phone: choosing Initiate while answering an offer drops the offer',
+    /t === 'mix' && offer\) \{\s*setOffer\(null\)/.test(ph));
+}
+
 console.log('a taker who backs out after the maker matched');
 {
   // Asked for 2026-11-29. The strikes, the pause and the step windows are the

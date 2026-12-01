@@ -1395,7 +1395,17 @@ export default function TangoScreen() {
             { key: 'past', label: 'Hist.' },
           ]}
           selected={tab}
-          onSelect={setTab}
+          onSelect={(t) => {
+            // Pressing Initiate while answering an offer is the way back to the
+            // ordinary form: the offer fixes the partner, and nothing else could
+            // release it while the tab stays the same.
+            if (t === 'mix' && offer) {
+              setOffer(null);
+              setPartner('');
+              setDenom('');
+            }
+            setTab(t);
+          }}
         />
       </Block>
 

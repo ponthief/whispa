@@ -1236,7 +1236,6 @@ function expiresIn(r) {
           </div>
           <p v-if="postBlocked" class="text-xs text-amber of-hint">{{ postBlocked }}</p>
           <p v-else-if="!postAffordable" class="text-xs text-amber of-hint">Not enough coins.</p>
-          <p class="text-xs text-orange of-hint">{{ board.strikeWarning(boardData) }}</p>
           <div class="of-actions">
             <button class="btn btn-primary"
                     :disabled="postingOffer || !hasKeys || !postDenom || atOfferLimit || !!postBlocked || !postAffordable"
@@ -1425,9 +1424,6 @@ function expiresIn(r) {
                 <div class="text-xs text-dim">
                   {{ roundMeta(r) }}
                 </div>
-                <div v-if="r.offer_id && tango.isMyTurn(r.status, r.role)" class="text-xs text-orange">
-                  {{ board.strikeWarning(boardData) }}
-                </div>
                 <div v-if="r.fee_sats != null" class="text-xs text-dim">
                   your fee <span class="mono">{{ fmtSats(myFee(r)) }}</span> ·
                   {{ r.vsize }} vB
@@ -1459,7 +1455,6 @@ function expiresIn(r) {
             <!-- match panel: their coins are already in, so this prices exactly -->
             <div v-if="matchFor === r.id" class="tg-finalize">
               <p style="margin-top:0;color:var(--orange);">{{ matchInstruction(r) }}</p>
-              <p v-if="r.offer_id" class="text-orange text-xs" style="margin:0 0 0.5rem;">{{ board.strikeWarning(boardData) }}</p>
               <div v-if="!selectable.length" class="text-dim text-xs">No spendable coins.</div>
               <table v-else class="tg-utxos">
                 <tbody>
@@ -1519,9 +1514,6 @@ function expiresIn(r) {
                 </div>
                 <div class="text-xs text-dim">
                   {{ roundMeta(r) }}
-                </div>
-                <div v-if="r.offer_id && tango.isMyTurn(r.status, r.role)" class="text-xs text-orange">
-                  {{ board.strikeWarning(boardData) }}
                 </div>
                 <div v-if="r.fee_sats != null" class="text-xs text-dim">
                   your fee <span class="mono">{{ fmtSats(myFee(r)) }}</span> ·
@@ -1633,7 +1625,6 @@ function expiresIn(r) {
             </div>
           </template>
           <p v-if="withdrawNote" class="text-orange text-sm" style="margin:0">{{ withdrawNote }}</p>
-          <p v-if="offerTarget" class="text-orange text-xs" style="margin:0">{{ board.strikeWarning(boardData) }}</p>
           <div class="flex gap-2 justify-between" style="margin-top:8px">
             <button class="btn btn-ghost" @click="showProposeConfirm = false">Cancel</button>
             <button class="btn btn-primary" :disabled="busy === 'propose'" @click="propose">

@@ -857,14 +857,13 @@ export default function TangoScreen() {
     }
     const withdraw = tango.willWithdrawLine(await proposalsAtRisk(chosen), 'Sending');
     if (withdraw) lines.push('', withdraw);
-    if (offer) lines.push('', board.strikeWarning(boardData));
     Alert.alert('Confirm your Tango proposal', lines.join('\n'), [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Confirm', onPress: () => void sendProposal() },
     ]);
   }, [
     adminkey, walletId, denom, partner, chosen, chosenTotal, pieces, preview,
-    hidden, sendProposal, proposalsAtRisk, offer, boardData,
+    hidden, sendProposal, proposalsAtRisk,
   ]);
 
   // Matching puts these coins in a round, and a proposal of this person's own
@@ -1191,9 +1190,6 @@ export default function TangoScreen() {
               : ''}
           </Text>
         ) : null}
-        {!compact && r.offer_id && tango.isMyTurn(r.status, side) ? (
-          <Text style={styles.warn}>{board.strikeWarning(boardData)}</Text>
-        ) : null}
         {!compact && r.fee_sats != null ? (
           <Text style={styles.rowMeta}>
             your fee {sats(side === 'a' ? r.a_fee_sats : r.b_fee_sats)} · {r.vsize} vB
@@ -1223,9 +1219,6 @@ export default function TangoScreen() {
         {mine && r.status === 'PROPOSED' && matchFor === r.id ? (
           <View style={styles.matchPanel}>
             <Text style={styles.matchInstruction}>{matchInstruction(r)}</Text>
-            {r.offer_id ? (
-              <Text style={styles.warn}>{board.strikeWarning(boardData)}</Text>
-            ) : null}
             {selectable.length === 0 ? (
               <Text style={styles.rowMeta}>No spendable coins.</Text>
             ) : (
@@ -1621,7 +1614,6 @@ export default function TangoScreen() {
               ) : !postAffordable ? (
                 <Text style={styles.warn}>Not enough coins.</Text>
               ) : null}
-              <Text style={styles.warn}>{board.strikeWarning(boardData)}</Text>
               <View style={styles.centeredActions}>
                 <Button
                   label="Propose"

@@ -893,6 +893,41 @@ out, a taker pause kept apart from the maker's).
 `tests/test_tango_offers.py` pins the arithmetic, the ledger, the sweep's three strikes and the
 endpoint; `check:offers` pins the warning, the numbers coming from the server and the confirm.
 
+### One strike is a one-day ban, one line says so, and proposals cannot outrun the coins (2026-12-01, later)
+
+Asked as *"text about 3 strikes is really bad.. it should be simpler: Complete your Tango
+steps within 2 hours or risk being banned from new Tango for a day. let's drop 3 strikes. show
+it only before tango taken"* and *"user with 120k sats was able to make 2 proposals: 60k and
+120k.. should not be allowed"*. **This supersedes the strike numbers in the section above.**
+
+- **The rule changed with the copy**, because a line saying "a day" over a seven-day ban would be
+  false. `STRIKE_LIMIT` is **1** and `BAN_SECONDS` is **a day** (siLNt `helpers/tangooffers.py`):
+  a held-up step is a ban for a day from that strike, a strike that lands during a ban pushes it
+  out, and after the day the user is back (the strike is remembered for the 30-day window and
+  deleted by the sweep, and the next held-up step is another day). The counting code is the same
+  and the limit is still one number, so putting a count back is one edit. **Know what that costs:**
+  there is no longer a warning strike; the first time somebody lets a step run out they are
+  banned. The strike push says only that a step ran out of time.
+- **One sentence, in the server's numbers, shown once**: `strikeWarning` is *"Complete your Tango
+  steps within 2 hours or risk being banned from new Tango for a day."* from `step_seconds` and
+  `ban_seconds` (an older server gets the same sentence without the figures,
+  `STEP_WARNING_PLAIN`). It is on the **Take form only**, the Initiate screen a user is sent to
+  after pressing Take, and was removed from the New-proposal form, the match panel, a round on
+  the user's turn and both confirms. The strike count and `strike_limit` are no longer read by
+  either client. `check:offers` pins the sentence, that it counts no strikes, and that each client
+  uses it exactly once.
+- **Proposals are counted together.** A proposal holds no coins, but the same coins cannot back
+  60k and 120k when the wallet has 120k. Posting refuses with *"Not enough coins for another
+  proposal."* unless the free coins cover this proposal **and the ones already up** plus the one
+  margin (`can_fund_all`); the listing's `affordable_denominations` is what is left after the
+  proposals already up, so the client's Post is disabled for what the coins cannot also cover;
+  and `unfundable_offers` (oldest kept first, the same coins never counted twice) is what both
+  *taking proposals down* after a Send or Match and the *proposals-at-risk* confirm now use.
+  With one proposal up it is exactly the old per-offer rule. **Not changed:** the `affordable`
+  flag on **other people's** offers (Take) is still per offer against the taker's free coins,
+  and proposals that were already up are not repaired until the next Send, Match or ban sweep
+  takes the newer ones down.
+
 The Send **Confirm Broadcast** modal's rows had no gap, so a long address ran
 into its *Recipient* label; `.tx-detail-row` in `SendView.vue` now has one, the
 label cannot shrink and the value is right-aligned.

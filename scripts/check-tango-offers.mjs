@@ -259,22 +259,27 @@ for (const [name, src] of [['web', web], ['phone', ph]]) {
 
 console.log('holding up a step is a strike for either seat, and the ban is warned about (2026-12-01)');
 {
-  const withNumbers = { step_seconds: 7200, strike_limit: 3, ban_seconds: 7 * 86400 };
+  const withNumbers = { step_seconds: 7200, ban_seconds: 86400 };
   const w = board.strikeWarning(withNumbers);
-  ok('the warning names the step window, the strikes and the ban, from the server numbers',
-    /Each step has 2 hours\./.test(w) && /3 strikes ban you from the board for 7 days\./.test(w), w);
+  ok('the warning is the one sentence, in the server numbers',
+    w === 'Complete your Tango steps within 2 hours or risk being banned from new Tango for a day.', w);
   ok('a different server number is a different warning (nothing is written in)',
-    /5 strikes ban you from the board for 14 days/.test(
-      board.strikeWarning({ ...withNumbers, strike_limit: 5, ban_seconds: 14 * 86400 })));
-  ok('an older server with no numbers gets the line with none',
-    board.strikeWarning({}) === board.BACKING_OUT_WARNING && board.strikeWarning(null) === board.BACKING_OUT_WARNING);
+    board.strikeWarning({ step_seconds: 3600, ban_seconds: 3 * 86400 }) ===
+      'Complete your Tango steps within an hour or risk being banned from new Tango for 3 days.');
+  ok('it counts no strikes',
+    !/strike/i.test(w) && !/strike/i.test(board.STEP_WARNING_PLAIN));
+  ok('an older server with no numbers gets the sentence with none',
+    board.strikeWarning({}) === board.STEP_WARNING_PLAIN && board.strikeWarning(null) === board.STEP_WARNING_PLAIN &&
+    !/\d/.test(board.STEP_WARNING_PLAIN));
   const src = fs.readFileSync('src/services/tangoOffers.ts', 'utf8')
     .replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
   ok('no limit or length of ban is written into the service',
     !/\b(3|7)\s*(strikes|days)\b/.test(src) && !/STRIKE_LIMIT|BAN_SECONDS\s*=/.test(src));
   for (const [name, text] of [['web', web], ['phone', ph]]) {
-    ok(`${name}: the warning is on the new-proposal form, the match panel, the round on your turn and the propose confirm`,
-      (text.match(/board\.strikeWarning\(boardData/g) || []).length >= 4);
+    ok(`${name}: the warning is shown once, where somebody takes an offer, and nowhere else`,
+      (text.match(/board\.strikeWarning\(boardData/g) || []).length === 1);
+    ok(`${name}: it is not on the new-proposal form, the match panel, a round or a confirm`,
+      !/strikeWarning[^\n]*\n?[^\n]*(postBlocked|matchInstruction|willWithdrawLine)/.test(text));
     ok(`${name}: Send and Match ask the server which proposals would come down, before the confirm`,
       /proposalsAtRisk\(/.test(text) && /tangoProposalsAtRisk\(/.test(text) && /willWithdrawLine\(/.test(text));
     ok(`${name}: a failed read of that does not block the send`,
@@ -311,8 +316,6 @@ console.log('a taker who backs out after the maker matched');
     b({ take_suspended_for: 60, offers: [{ id: 'a' }] }), 'a') === null);
   ok('and an unpaused one still can', board.stillTakeable(
     b({ take_suspended_for: 0, offers: [{ id: 'a' }] }), 'a')?.id === 'a');
-  ok('the warning has no number in it', !/\d/.test(board.BACKING_OUT_WARNING) &&
-    /counts against you/.test(board.BACKING_OUT_WARNING));
   for (const [name, src] of [['web', web], ['phone', ph]]) {
     ok(`${name}: the warning is shown where somebody takes an offer`,
       /board\.strikeWarning\(/.test(src));

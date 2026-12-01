@@ -186,28 +186,32 @@ export function canPost(
 }
 
 /**
- * Shown where somebody takes an offer. No number in it: how many strikes it takes
- * and for how long is the server's business, and a figure written here would be
- * one the server can change underneath it.
+ * What an older server, which sends no numbers, gets: the same sentence without
+ * them, because a figure written here would be one the server can change
+ * underneath it.
  */
-export const BACKING_OUT_WARNING = 'Backing out after they match counts against you.';
+export const STEP_WARNING_PLAIN =
+  'Complete your Tango steps in time or risk being banned from new Tango.';
+
+/** "1 day" reads "a day" and "1 hour" "an hour" in a sentence; everything else is as formatted. */
+function inLine(seconds: number): string {
+  return formatDuration(seconds).replace(/^1 hour/, 'an hour').replace(/^1 day/, 'a day');
+}
 
 /**
- * The warning wherever somebody takes, matches or answers a board step: what
- * holding one up costs, in the server's own numbers (2026-12-01: "user who holds
- * up a tango step either maker or taker should have 3 strikes and then be banned
- * for 7 days.. clear warning should be given about that"). An older server that
- * sends no numbers gets the line that has none, because a figure written here
- * would be one the server can change underneath it.
+ * The one line shown BEFORE somebody takes an offer, and nowhere else (2026-12-01:
+ * "Complete your Tango steps within 2 hours or risk being banned from new Tango for
+ * a day.. let's drop 3 strikes.. show it only before tango taken"). The two
+ * lengths are the server's own, so a change there changes the line. It used to
+ * count strikes and was on every board screen.
  */
 export function strikeWarning(
-  b: Pick<TangoBoard, 'step_seconds' | 'strike_limit' | 'ban_seconds'> | null | undefined,
+  b: Pick<TangoBoard, 'step_seconds' | 'ban_seconds'> | null | undefined,
 ): string {
-  if (!b?.strike_limit || !b.ban_seconds || !b.step_seconds) return BACKING_OUT_WARNING;
+  if (!b?.ban_seconds || !b.step_seconds) return STEP_WARNING_PLAIN;
   return (
-    `Each step has ${formatDuration(b.step_seconds)}. Letting one run out, or backing out ` +
-    `after they match, is a strike. ${b.strike_limit} strikes ban you from the board ` +
-    `for ${formatDuration(b.ban_seconds)}.`
+    `Complete your Tango steps within ${inLine(b.step_seconds)} or risk being banned ` +
+    `from new Tango for ${inLine(b.ban_seconds)}.`
   );
 }
 

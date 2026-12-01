@@ -479,7 +479,7 @@ async function propose() {
     const tookOffer = !!offerId.value
     if (tookOffer) clearOffer()
     // The warning comes AFTER the offer is taken, not on the form that takes it.
-    pushToast(['Proposal sent.', tango.withdrawnLine(row.withdrawn_proposals),
+    pushToast([tookOffer ? 'Response sent.' : 'Proposal sent.', tango.withdrawnLine(row.withdrawn_proposals),
       tookOffer ? board.strikeWarning(boardData.value) : ''].filter(Boolean).join(' '), { type: 'success' })
     tab.value = 'rounds'
     await load()
@@ -1069,7 +1069,7 @@ function expiresIn(r) {
       </div>
 
       <div class="card">
-        <div class="card-header">Choose your partner</div>
+        <div class="card-header">{{ offerTarget ? 'Respond to proposal' : 'Choose your partner' }}</div>
         <div class="card-body">
           <div v-if="offerTarget" class="field">
             <label class="text-dim text-xs">Partner</label>
@@ -1178,7 +1178,7 @@ function expiresIn(r) {
                   :disabled="busy === 'propose' || !hasKeys || !partnerName || !denom ||
                              !mixChosen.length || !!mixPreview?.error"
                   @click="askPropose">
-            {{ busy === 'propose' ? 'Sending…' : 'Send Tango proposal' }}
+            {{ busy === 'propose' ? 'Sending…' : (offerId ? 'Send response' : 'Send Tango proposal') }}
           </button>
         </div>
       </div>
@@ -1603,7 +1603,7 @@ function expiresIn(r) {
     <div v-if="showProposeConfirm" class="modal-overlay"
          @click.self="showProposeConfirm = false">
       <div class="card modal" style="max-width:420px">
-        <div class="card-header"><h2>Confirm your Tango proposal</h2></div>
+        <div class="card-header"><h2>{{ offerId ? 'Confirm your response' : 'Confirm your Tango proposal' }}</h2></div>
         <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
           <div class="tx-detail-row">
             <span>With</span><span class="mono">{{ partnerName }}</span>

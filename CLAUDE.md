@@ -940,6 +940,15 @@ removed *Not this one* button is not back; the tab is the way out). **This is an
 one-line report**: if the complaint was that the locked partner is wrong, or that a taker should
 be able to propose to someone else *with* the offer's terms, that is a different change.
 
+**Answering an offer says "response", not "proposal"** (2026-12-01: *"he is not Sending
+proposal, it's been already proposed by Maker.."*). The Initiate form a Take opens is the taker
+replying, so on both clients, only while an offer is being answered (`offerId` on the web,
+`offer` on the phone): the button is **Send response**, the confirm is **Confirm your
+response**, the toast is **Response sent.** and the card header reads **Respond to proposal**
+(web). The ordinary partner form keeps *Send Tango proposal* / *Proposal sent.*, because
+there the user is the one proposing. `check:offers` pins both. Wire values, routes and
+identifiers are unchanged, as before.
+
 The Send **Confirm Broadcast** modal's rows had no gap, so a long address ran
 into its *Recipient* label; `.tx-detail-row` in `SendView.vue` now has one, the
 label cannot shrink and the value is right-aligned.

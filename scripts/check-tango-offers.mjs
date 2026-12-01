@@ -282,6 +282,10 @@ console.log('holding up a step is a strike for either seat, and the ban is warne
     ok(`${name}: it is not on the form that takes the offer (the Partner block), the new-proposal form, the match panel or a confirm`,
       !/(offerTarget\.username|offer\.username)[\s\S]{0,160}strikeWarning/.test(text) &&
       !/strikeWarning[^\n]*\n?[^\n]*(postBlocked|matchInstruction|willWithdrawLine)/.test(text));
+    ok(`${name}: answering an offer says response, not proposal (button, confirm, toast)`,
+      /Response sent\./.test(text) && /Confirm your response/.test(text) &&
+      /Send response/.test(text) && /Confirm your Tango proposal/.test(text) &&
+      /tookOffer \? 'Response sent\.' : 'Proposal sent\.'/.test(text));
     ok(`${name}: Send and Match ask the server which proposals would come down, before the confirm`,
       /proposalsAtRisk\(/.test(text) && /tangoProposalsAtRisk\(/.test(text) && /willWithdrawLine\(/.test(text));
     ok(`${name}: a failed read of that does not block the send`,

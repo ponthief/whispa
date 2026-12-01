@@ -797,7 +797,7 @@ export default function TangoScreen() {
       setOffer(null);
       if (walletId) useDrafts.getState().clearTango(walletId);
       // The warning comes AFTER the offer is taken, not on the form that takes it.
-      setMsg(['Proposal sent.', tango.withdrawnLine(row.withdrawn_proposals),
+      setMsg([tookOffer ? 'Response sent.' : 'Proposal sent.', tango.withdrawnLine(row.withdrawn_proposals),
         tookOffer ? board.strikeWarning(boardData) : ''].filter(Boolean).join(' '));
       await load();
     } catch (e: any) {
@@ -860,13 +860,13 @@ export default function TangoScreen() {
     }
     const withdraw = tango.willWithdrawLine(await proposalsAtRisk(chosen), 'Sending');
     if (withdraw) lines.push('', withdraw);
-    Alert.alert('Confirm your Tango proposal', lines.join('\n'), [
+    Alert.alert(offer ? 'Confirm your response' : 'Confirm your Tango proposal', lines.join('\n'), [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Confirm', onPress: () => void sendProposal() },
     ]);
   }, [
     adminkey, walletId, denom, partner, chosen, chosenTotal, pieces, preview,
-    hidden, sendProposal, proposalsAtRisk,
+    hidden, sendProposal, proposalsAtRisk, offer,
   ]);
 
   // Matching puts these coins in a round, and a proposal of this person's own
@@ -1477,7 +1477,7 @@ export default function TangoScreen() {
                 <Text style={styles.coinAmount}>{offer.username}</Text>
                 <View style={styles.rowActions}>
                   <Button
-                    label="Send proposal"
+                    label="Send response"
                     onPress={propose}
                     busy={busy === 'propose'}
                     disabled={!chosen.length || !walletId || !!preview?.error}

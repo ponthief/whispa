@@ -949,6 +949,22 @@ response**, the toast is **Response sent.** and the card header reads **Respond 
 there the user is the one proposing. `check:offers` pins both. Wire values, routes and
 identifiers are unchanged, as before.
 
+**The ban line is static on Rounds, and Match confirms what it is** (2026-12-01: *"Matching this
+will withdraw your prop... that is nonsense!!! just show information about the proposal... banned
+message should be static in the Rounds page stating: Each side has 2 hours to complete Tango steps
+or face a 1 day ban... remove it from the banner"*). **This supersedes the placement in "one strike
+is a one-day ban"**: `strikeWarning` now reads *"Each side has 2 hours to complete Tango steps or
+face a 1 day ban."* (the server's `step_seconds` and `ban_seconds`; an older server gets a
+number-free sentence) and is ONE line at the top of the Rounds tab on both clients. It is gone from
+the *Response sent.* / *Proposal sent.* toast and from the rows under a round on your turn.
+**Answering a proposal** (Match on a round you were sent) now confirms with a plain summary: *You are
+answering the Tango proposal from X*, each side's amount, your coin count and total, your fee and
+change. It no longer calls `proposalsAtRisk`. **Know what that costs:** a user whose own board
+proposals the match will take down is told only afterwards (*"Your proposal was withdrawn."*), which
+is the notice-after-the-fact the earlier note said a warning would improve on; the *Sending this will
+withdraw your proposal* line on the Send confirm is unchanged, since only Match was objected to. The
+one-coin rule for a taker is **left as it is**, on the user's word.
+
 The Send **Confirm Broadcast** modal's rows had no gap, so a long address ran
 into its *Recipient* label; `.tx-detail-row` in `SendView.vue` now has one, the
 label cannot shrink and the value is right-aligned.

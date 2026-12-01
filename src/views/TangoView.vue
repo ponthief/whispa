@@ -479,8 +479,8 @@ async function propose() {
     const tookOffer = !!offerId.value
     if (tookOffer) clearOffer()
     // The warning comes AFTER the offer is taken, not on the form that takes it.
-    pushToast([tookOffer ? 'Response sent.' : 'Proposal sent.', tango.withdrawnLine(row.withdrawn_proposals),
-      tookOffer ? board.strikeWarning(boardData.value) : ''].filter(Boolean).join(' '), { type: 'success' })
+    pushToast([tookOffer ? 'Response sent.' : 'Proposal sent.', tango.withdrawnLine(row.withdrawn_proposals)]
+      .filter(Boolean).join(' '), { type: 'success' })
     tab.value = 'rounds'
     await load()
   } catch (e) {
@@ -703,10 +703,19 @@ async function submitMatch(r) {
   if (!matchChosen.value.length) {
     pushToast('Choose which of your coins go in.', { type: 'warn' }); return
   }
-  // Matching puts these coins in a round, and a proposal of this person's own
-  // that they could no longer fund comes down: said before, not only after.
-  const warn = tango.willWithdrawLine(await proposalsAtRisk(matchChosen.value), 'Matching')
-  if (warn && !window.confirm(`${warn}\n\nContinue?`)) return
+  // What is about to happen, stated: no warning about anything else.
+  const mp = matchPreview.value
+  const info = [
+    `You are answering the Tango proposal from ${partnerOf(r)}.`,
+    '',
+    `Each side gets ${fmtSats(r.denom_sats)}`,
+    `Your coins: ${matchChosen.value.length} · ${fmtSats(sumOf(matchChosen.value))}`,
+  ]
+  if (mp && !mp.error) {
+    info.push(`Your fee: ${fmtSats(mp.fee)}`)
+    info.push(mp.change ? `Your change: ${fmtSats(mp.change)}` : 'No change')
+  }
+  if (!window.confirm(`${info.join('\n')}\n\nContinue?`)) return
   busy.value = r.id
   try {
     const keys = await auth.getWalletKeys(selectedWallet.value)
@@ -1406,7 +1415,8 @@ function expiresIn(r) {
 
     <!-- ROUNDS -->
     <template v-else-if="tab === 'rounds'">
-      <div style="display:flex; justify-content:flex-end;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem;">
+        <span class="text-xs text-orange">{{ board.strikeWarning(boardData) }}</span>
         <button class="btn btn-ghost btn-sm" :disabled="refreshing" @click="refreshAll">
           {{ refreshing ? 'Refreshing…' : '↻ Refresh' }}
         </button>
@@ -1425,9 +1435,6 @@ function expiresIn(r) {
                 </div>
                 <div class="text-xs text-dim">
                   {{ roundMeta(r) }}
-                </div>
-                <div v-if="r.offer_id && tango.isMyTurn(r.status, r.role)" class="text-xs text-orange">
-                  {{ board.strikeWarning(boardData) }}
                 </div>
                 <div v-if="r.fee_sats != null" class="text-xs text-dim">
                   your fee <span class="mono">{{ fmtSats(myFee(r)) }}</span> ·
@@ -1519,9 +1526,6 @@ function expiresIn(r) {
                 </div>
                 <div class="text-xs text-dim">
                   {{ roundMeta(r) }}
-                </div>
-                <div v-if="r.offer_id && tango.isMyTurn(r.status, r.role)" class="text-xs text-orange">
-                  {{ board.strikeWarning(boardData) }}
                 </div>
                 <div v-if="r.fee_sats != null" class="text-xs text-dim">
                   your fee <span class="mono">{{ fmtSats(myFee(r)) }}</span> ·

@@ -191,27 +191,22 @@ export function canPost(
  * underneath it.
  */
 export const STEP_WARNING_PLAIN =
-  'Complete your Tango steps in time or risk being banned from new Tango.';
-
-/** "1 day" reads "a day" and "1 hour" "an hour" in a sentence; everything else is as formatted. */
-function inLine(seconds: number): string {
-  return formatDuration(seconds).replace(/^1 hour/, 'an hour').replace(/^1 day/, 'a day');
-}
+  'Each side has limited time to complete Tango steps or face a ban.';
 
 /**
- * The one line shown BEFORE somebody takes an offer, and nowhere else (2026-12-01:
- * "Complete your Tango steps within 2 hours or risk being banned from new Tango for
- * a day.. let's drop 3 strikes.. show it only before tango taken"). The two
- * lengths are the server's own, so a change there changes the line. It used to
- * count strikes and was on every board screen.
+ * The one line about holding up a step, STATIC at the top of the Rounds page
+ * (2026-12-01: "banned message should be static in the Rounds page stating: Each
+ * side has 2 hours to complete Tango steps or face a 1 day ban... remove it from
+ * the banner"). It was a toast after Take and a row under each round on your turn.
+ * The two lengths are the server's own, so a change there changes the line.
  */
 export function strikeWarning(
   b: Pick<TangoBoard, 'step_seconds' | 'ban_seconds'> | null | undefined,
 ): string {
   if (!b?.ban_seconds || !b.step_seconds) return STEP_WARNING_PLAIN;
   return (
-    `Complete your Tango steps within ${inLine(b.step_seconds)} or risk being banned ` +
-    `from new Tango for ${inLine(b.ban_seconds)}.`
+    `Each side has ${formatDuration(b.step_seconds)} to complete Tango steps ` +
+    `or face a ${formatDuration(b.ban_seconds).replace(/s$/, '')} ban.`
   );
 }
 

@@ -262,10 +262,10 @@ console.log('holding up a step is a strike for either seat, and the ban is warne
   const withNumbers = { step_seconds: 7200, ban_seconds: 86400 };
   const w = board.strikeWarning(withNumbers);
   ok('the warning is the one sentence, in the server numbers',
-    w === 'Complete your Tango steps within 2 hours or risk being banned from new Tango for a day.', w);
+    w === 'Each side has 2 hours to complete Tango steps or face a 1 day ban.', w);
   ok('a different server number is a different warning (nothing is written in)',
     board.strikeWarning({ step_seconds: 3600, ban_seconds: 3 * 86400 }) ===
-      'Complete your Tango steps within an hour or risk being banned from new Tango for 3 days.');
+      'Each side has 1 hour to complete Tango steps or face a 3 day ban.');
   ok('it counts no strikes',
     !/strike/i.test(w) && !/strike/i.test(board.STEP_WARNING_PLAIN));
   ok('an older server with no numbers gets the sentence with none',
@@ -276,9 +276,13 @@ console.log('holding up a step is a strike for either seat, and the ban is warne
   ok('no limit or length of ban is written into the service',
     !/\b(3|7)\s*(strikes|days)\b/.test(src) && !/STRIKE_LIMIT|BAN_SECONDS\s*=/.test(src));
   for (const [name, text] of [['web', web], ['phone', ph]]) {
-    ok(`${name}: the warning comes AFTER an offer is taken: in the Proposal sent toast and on a board round on your turn`,
-      (text.match(/board\.strikeWarning\(boardData/g) || []).length === (name === 'web' ? 3 : 2) &&
-      /tookOffer \? board\.strikeWarning\(/.test(text));
+    ok(`${name}: the warning is ONE static line at the top of Rounds, and not in the toast or under a round`,
+      (text.match(/board\.strikeWarning\(boardData/g) || []).length === 1 &&
+      !/tookOffer \? board\.strikeWarning\(/.test(text) &&
+      !/isMyTurn\([^)]*\)[^\n]*\n[^\n]*strikeWarning/.test(text));
+    ok(`${name}: Match confirms with what is being answered, not a withdraw warning`,
+      /You are answering the Tango proposal from/.test(text) &&
+      !/willWithdrawLine\([^)]*'Matching'\)/.test(text) && !/Match this Tango\?/.test(text));
     ok(`${name}: it is not on the form that takes the offer (the Partner block), the new-proposal form, the match panel or a confirm`,
       !/(offerTarget\.username|offer\.username)[\s\S]{0,160}strikeWarning/.test(text) &&
       !/strikeWarning[^\n]*\n?[^\n]*(postBlocked|matchInstruction|willWithdrawLine)/.test(text));

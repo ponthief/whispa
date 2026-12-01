@@ -797,8 +797,8 @@ export default function TangoScreen() {
       setOffer(null);
       if (walletId) useDrafts.getState().clearTango(walletId);
       // The warning comes AFTER the offer is taken, not on the form that takes it.
-      setMsg([tookOffer ? 'Response sent.' : 'Proposal sent.', tango.withdrawnLine(row.withdrawn_proposals),
-        tookOffer ? board.strikeWarning(boardData) : ''].filter(Boolean).join(' '));
+      setMsg([tookOffer ? 'Response sent.' : 'Proposal sent.', tango.withdrawnLine(row.withdrawn_proposals)]
+        .filter(Boolean).join(' '));
       await load();
     } catch (e: any) {
       fail(e);
@@ -815,7 +815,7 @@ export default function TangoScreen() {
     }
   }, [
     adminkey, walletId, denom, partner, chosen, pieces, network, committed,
-    load, readPayoutIntent, offer, loadBoard, boardData,
+    load, readPayoutIntent, offer, loadBoard,
   ]);
 
   // How many of this person's own board proposals putting these coins into a
@@ -869,19 +869,23 @@ export default function TangoScreen() {
     hidden, sendProposal, proposalsAtRisk, offer,
   ]);
 
-  // Matching puts these coins in a round, and a proposal of this person's own
-  // that they could no longer fund comes down: said before, not only after.
-  const confirmAccept = async (row: Row) => {
+  // What is about to happen, stated: no warning about anything else.
+  const confirmAccept = (row: Row) => {
     if (!matchChosen.length) {
       void accept(row);
       return;
     }
-    const warn = tango.willWithdrawLine(await proposalsAtRisk(matchChosen), 'Matching');
-    if (!warn) {
-      void accept(row);
-      return;
+    const lines = [
+      `You are answering the Tango proposal from ${row.a_username}.`,
+      '',
+      `Each side gets ${fmtSats(row.denom_sats, hidden)}`,
+      `Your coins: ${matchChosen.length} \u00b7 ${fmtSats(matchTotal, hidden)}`,
+    ];
+    if (matchPreview && !matchPreview.error) {
+      lines.push(`Your fee: ${fmtSats(matchPreview.fee, hidden)}`);
+      lines.push(matchPreview.change ? `Your change: ${fmtSats(matchPreview.change, hidden)}` : 'No change');
     }
-    Alert.alert('Match this Tango?', warn, [
+    Alert.alert('Answer this Tango proposal?', lines.join('\n'), [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Continue', onPress: () => void accept(row) },
     ]);
@@ -1192,9 +1196,6 @@ export default function TangoScreen() {
               ? ` · ${tango.turnLine(r.status, side, other)}`
               : ''}
           </Text>
-        ) : null}
-        {!compact && r.offer_id && tango.isMyTurn(r.status, side) ? (
-          <Text style={styles.warn}>{board.strikeWarning(boardData)}</Text>
         ) : null}
         {!compact && r.fee_sats != null ? (
           <Text style={styles.rowMeta}>
@@ -1859,6 +1860,7 @@ export default function TangoScreen() {
 
       {tab === 'rounds' ? (
         <>
+          <Text style={styles.warn}>{board.strikeWarning(boardData)}</Text>
           {/* EMPTY MEANS EMPTY. Both sections said so in a sentence — "Nothing
               waiting on you", "Nothing waiting on the other side" — under a
               heading that already says which side it is about. The heading

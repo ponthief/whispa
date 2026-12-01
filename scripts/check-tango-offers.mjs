@@ -441,5 +441,28 @@ ok('the phone proposal type carries offer_id', /offer_id\?: string;/.test(phApi)
 ok('an offer names no coins: posting sends a wallet, an amount, a split and visibility only',
   /wallet_id: string;\s*denom_sats: number;\s*pieces: number;\s*visibility: OfferVisibility;/.test(phApi));
 
+console.log('the phone Tango forms use dropdowns, and the empty states are one short line (2026-12-01)');
+{
+  const ui = fs.readFileSync('src/screens/settings/ui.tsx', 'utf8');
+  const ph2 = fs.readFileSync('src/screens/TangoScreen.tsx', 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+  const web2 = fs.readFileSync('src/views/TangoView.vue', 'utf8');
+  ok('a Dropdown component exists beside Chips', /export function Dropdown</.test(ui));
+  ok('the board form picks amount, coins and visibility from dropdowns',
+    (ph2.match(/<Dropdown</g) || []).length >= 5 &&
+    /label="Amount each"/.test(ph2) && /label="Who can see it"/.test(ph2));
+  ok('Initiate picks the partner and the coin count from dropdowns, not a list of rows',
+    /label="Partner"/.test(ph2) && /label="Coins out"/.test(ph2) && !/accessibilityRole="radio"/.test(ph2));
+  for (const [name, text] of [['phone', ph2], ['web', web2]]) {
+    ok(`${name}: no partners reads "Add Tango Partners first."`,
+      /Add Tango Partners first\./.test(text) && !/No partners yet/.test(text));
+  }
+  const cardSrc = fs.readFileSync('src/components/TangoPayoutCard.tsx', 'utf8');
+  const panelSrc = fs.readFileSync('src/components/TangoPayoutPanel.vue', 'utf8');
+  ok('the Lightning change card says only "Currently unavailable." when the server cannot pay',
+    /Currently unavailable\./.test(cardSrc) && /Currently unavailable\./.test(panelSrc) &&
+    !/Not available on this server yet/.test(cardSrc + panelSrc));
+}
+
 if (bad) { console.log(`\n${bad} check(s) failed`); process.exit(1); }
 console.log('\nall checks passed');

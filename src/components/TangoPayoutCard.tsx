@@ -180,9 +180,7 @@ export default function TangoPayoutCard({
 
       {!setting.ready ? (
         // The chain allows it; this instance has not switched it on.
-        <Text style={styles.muted}>
-          Not available on this server yet. Your change stays in your wallet.
-        </Text>
+        <Text style={styles.muted}>Currently unavailable.</Text>
       ) : (
         <>
           <Text style={styles.body}>{PAYOUT_WHY}</Text>

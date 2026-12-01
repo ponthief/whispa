@@ -1095,8 +1095,7 @@ function expiresIn(r) {
               </option>
             </select>
             <p v-if="!partners.length" class="text-dim text-xs" style="margin-top:0.25rem;">
-              No partners yet. Add one in the <b>Partners</b> tab — they
-              approve, then they appear here.
+              Add Tango Partners first.
             </p>
           </div>
 

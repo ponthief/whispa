@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   ActivityIndicator,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -264,6 +265,90 @@ export function Chips<T>({
           </Pressable>
         );
       })}
+    </View>
+  );
+}
+
+// A single-choice set that takes ONE row until it is opened. Chips lay every
+// option out at once, which is right for three and cluttered for seven amounts
+// beside two other groups (2026-12-01: "too cluttered.. can we use dropdown for
+// selections like amounts, coins etc."). The row shows the label and the chosen
+// value; tapping it lists the options in a sheet, and choosing one closes it.
+// An option may carry a `hint` shown beside its name in the list only, so that
+// explanation is available at the moment of choosing and nowhere else.
+export function Dropdown<T>({
+  label,
+  options,
+  selected,
+  onSelect,
+  placeholder = 'Select',
+  disabled,
+}: {
+  label: string;
+  options: { key: T; label: string; hint?: string }[];
+  selected: T | null | undefined;
+  onSelect: (key: T) => void;
+  placeholder?: string;
+  disabled?: boolean;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const current = options.find((o) => o.key === selected);
+  return (
+    <View style={styles.ddWrap}>
+      <Pressable
+        onPress={() => setOpen(true)}
+        disabled={disabled}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${current ? current.label : placeholder}`}
+        style={({ pressed }) => [
+          styles.ddRow,
+          disabled && styles.ddDisabled,
+          pressed && styles.chipPressed,
+        ]}>
+        <Text style={styles.ddLabel}>{label}</Text>
+        <Text
+          style={[styles.ddValue, !current && styles.ddPlaceholder]}
+          numberOfLines={1}>
+          {current ? current.label : placeholder}
+        </Text>
+        <Text style={styles.ddChevron}>{'\u25be'}</Text>
+      </Pressable>
+      <Modal
+        visible={open}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setOpen(false)}>
+        <Pressable style={styles.ddBackdrop} onPress={() => setOpen(false)}>
+          <View style={styles.ddSheet}>
+            <Text style={styles.ddTitle}>{label}</Text>
+            <ScrollView style={styles.ddList}>
+              {options.map((opt) => {
+                const on = opt.key === selected;
+                return (
+                  <Pressable
+                    key={String(opt.key)}
+                    onPress={() => {
+                      setOpen(false);
+                      onSelect(opt.key);
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: on }}
+                    style={({ pressed }) => [
+                      styles.ddOption,
+                      on && styles.chipOn,
+                      pressed && styles.chipPressed,
+                    ]}>
+                    <Text style={[styles.ddOptionText, on && styles.chipTextOn]}>
+                      {opt.label}
+                    </Text>
+                    {opt.hint ? <Text style={styles.ddHint}>{opt.hint}</Text> : null}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -555,6 +640,51 @@ const styles = StyleSheet.create({
   chipPressed: { opacity: 0.7 },
   chipText: { ...type.buttonSmall, color: colors.muted },
   chipTextOn: { color: colors.primary },
+
+  ddWrap: { marginTop: space.sm },
+  ddRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: radius.sm,
+    paddingVertical: 11,
+    paddingHorizontal: 12,
+  },
+  ddDisabled: { opacity: 0.5 },
+  ddLabel: { ...type.help, color: colors.muted },
+  ddValue: { ...type.buttonSmall, color: colors.text, flex: 1, textAlign: 'right' },
+  ddPlaceholder: { color: colors.faint },
+  ddChevron: { color: colors.muted, fontSize: 12 },
+  ddBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    justifyContent: 'center',
+    padding: space.lg,
+  },
+  ddSheet: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    padding: space.md,
+    maxHeight: '75%',
+  },
+  ddTitle: { ...type.overline, color: colors.faint, marginBottom: space.sm },
+  ddList: { flexGrow: 0 },
+  ddOption: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: radius.sm,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    marginBottom: space.sm,
+  },
+  ddOptionText: { ...type.buttonSmall, color: colors.text },
+  ddHint: { ...type.help, color: colors.muted, marginTop: 2 },
 
   btn: {
     borderRadius: radius.sm,

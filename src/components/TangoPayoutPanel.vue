@@ -129,7 +129,7 @@ async function forget() {
     <div class="card-body">
       <strong>{{ PAYOUT_TITLE }}</strong>
       <p v-if="!payout.ready" class="text-dim text-xs" style="margin-top:0.4rem;">
-        Not available on this server yet. Your change stays in your wallet.
+        Currently unavailable.
       </p>
       <template v-else>
         <p class="text-dim text-sm" style="margin-top:0.4rem;">{{ PAYOUT_WHY }}</p>

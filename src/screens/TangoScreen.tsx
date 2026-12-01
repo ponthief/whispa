@@ -21,7 +21,7 @@ import { changeDestination, payoutIntended } from '@services/lnAddress';
 import { useDrafts } from '@stores/draftStore';
 import TangoPayoutCard from '../components/TangoPayoutCard';
 import { colors, radius, space, type as type_ } from '@/theme';
-import { Block, Button, Chips, Field, Group, Note, Page } from './settings/ui';
+import { Block, Button, Chips, Dropdown, Field, Group, Note, Page } from './settings/ui';
 
 // Tango: a two-party mix.
 //
@@ -1495,39 +1495,34 @@ export default function TangoScreen() {
                   {people.accepted.length
                     ? `None of your connections has a wallet on ${network}, so ` +
                       'there is nobody to Tango with here. See Partners.'
-                    : 'No partners yet. Add one under Partners — they approve, ' +
-                      'then they appear here.'}
+                    : 'Add Tango Partners first.'}
                 </Text>
               ) : (
-                reachable.map((c) => {
-                  const on = partner === c.counterparty_username;
-                  return (
-                    <Pressable
-                      key={c.id}
-                      onPress={() => {
-                        clearNotice();
-                        setPartner(on ? '' : c.counterparty_username);
-                      }}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected: on }}
-                      style={[styles.coin, on && styles.coinOn]}>
-                      <View style={[styles.tick, styles.tickRound, on && styles.tickOn]}>
-                        {on ? <Text style={styles.tickMark}>✓</Text> : null}
-                      </View>
-                      <Text style={styles.coinAmount}>{partnerLabel(c)}</Text>
-                    </Pressable>
-                  );
-                })
+                <Dropdown<string>
+                  label="Partner"
+                  placeholder="Select"
+                  options={reachable.map((c) => ({
+                    key: c.counterparty_username,
+                    label: partnerLabel(c),
+                  }))}
+                  selected={partner || null}
+                  onSelect={(u) => {
+                    clearNotice();
+                    setPartner(u);
+                  }}
+                />
               )}
-            </Block>
-            <Block>
-              <Text style={styles.rowMeta}>
-                Number of coins to come out from mini-coinjoin:
-              </Text>
-              <Chips<number>
+              <Dropdown<number>
+                label="Coins out"
                 options={[1, 2, 3].map((n) => ({
                   key: n,
                   label: n === 1 ? '1 coin' : `${n} coins`,
+                  hint:
+                    n === 1
+                      ? 'Low anonymity. Cheapest in miner fees.'
+                      : n === 2
+                        ? 'Medium anonymity. Costs more in miner fees.'
+                        : 'High anonymity. Costs the most in miner fees.',
                 }))}
                 selected={pieces}
                 onSelect={(n) => {
@@ -1535,13 +1530,6 @@ export default function TangoScreen() {
                   setPieces(n);
                 }}
               />
-              <Text style={styles.rowMeta}>
-                {pieces === 1
-                  ? 'Low anonymity. Cheapest in miner fees.'
-                  : pieces === 2
-                    ? 'Medium anonymity. Costs more in miner fees.'
-                    : 'High anonymity. Costs the most in miner fees.'}
-              </Text>
             </Block>
             <Block>
               <Field
@@ -1585,11 +1573,11 @@ export default function TangoScreen() {
 
           <Group title="New proposal">
             <Block>
-              <Text style={styles.rowMeta}>Amount each (sats)</Text>
-              <Chips<number>
+              <Dropdown<number>
+                label="Amount each"
                 options={(boardData?.denominations || []).map((d) => ({
                   key: d,
-                  label: d.toLocaleString(),
+                  label: `${d.toLocaleString()} sats`,
                 }))}
                 selected={postDenom}
                 onSelect={(d) => {
@@ -1597,8 +1585,8 @@ export default function TangoScreen() {
                   setPostDenom(d);
                 }}
               />
-              <Text style={styles.rowMeta}>Number of coins to come out</Text>
-              <Chips<number>
+              <Dropdown<number>
+                label="Coins out"
                 options={(boardData?.pieces || [1, 2, 3]).map((n) => ({
                   key: n,
                   label: board.coinsLabel(n),
@@ -1609,8 +1597,8 @@ export default function TangoScreen() {
                   setPostPieces(n);
                 }}
               />
-              <Text style={styles.rowMeta}>Who can see it</Text>
-              <Chips<board.OfferVisibility>
+              <Dropdown<board.OfferVisibility>
+                label="Who can see it"
                 options={(boardData?.visibilities || ['connections', 'anyone']).map(
                   (v) => ({ key: v, label: board.visibilityLabel(v) }),
                 )}

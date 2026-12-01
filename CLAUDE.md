@@ -965,6 +965,23 @@ is the notice-after-the-fact the earlier note said a warning would improve on; t
 withdraw your proposal* line on the Send confirm is unchanged, since only Match was objected to. The
 one-coin rule for a taker is **left as it is**, on the user's word.
 
+**The phone's Tango forms use dropdowns, and two empty states are one line** (2026-12-01: *"proposals
+screen in mobile app is too cluttered.. can we use dropdown for selections like amounts, coins
+etc.?.. text No partners yet... just simple: Add Tango Partners first.. also text for lightning
+change is too long.. just say Currently unavailable.. same in the initiate screen too cluttered"*).
+`Dropdown` (`screens/settings/ui.tsx`) is one row, label and chosen value, that opens a sheet of
+options; an option's `hint` shows only in the sheet. The **New proposal** form picks *Amount each*,
+*Coins out* and *Who can see it* from dropdowns, and **Initiate** picks *Partner* and *Coins out*
+(the Low/Medium/High anonymity lines became hints inside the sheet, so they are told at the moment
+of choosing and not under the form). **Not changed:** the coin list on Initiate and on a match
+panel stays a list of ticks, because it is a multi-select and a dropdown is a single choice; the
+web already used a `<select>` for the partner and keeps its chips on the proposal form. No
+partners reads **"Add Tango Partners first."** on both clients, and the Lightning change card says
+only **"Currently unavailable."** when the server cannot pay it (`ready` false), on both; the longer
+*"…not available on this server yet. Your change stays in your wallet."* is gone. **This reads "text
+for lightning change" as that unavailable state, which is an inference**: if the five-line ready
+card was the one meant, say so. **Not seen on a device.**
+
 The Send **Confirm Broadcast** modal's rows had no gap, so a long address ran
 into its *Recipient* label; `.tx-detail-row` in `SendView.vue` now has one, the
 label cannot shrink and the value is right-aligned.

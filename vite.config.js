@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { resolve } from 'path'
+import { readFileSync } from 'fs'
 
 // Inject a Content-Security-Policy meta tag ONLY in the production build, so
 // Vite's dev server (which needs inline scripts/eval for HMR) isn't broken by it.
@@ -69,8 +70,70 @@ export default defineConfig(({ mode }) => {
     }
   }
 
+  // THE WEB APP IS INSTALLABLE ON MAINNET ONLY (2026-12-02, asked for as "build the
+  // installable manifest only, but I would like it for Mainnet only, not Signet").
+  // A manifest, its three icons and the tags that point at it, and nothing else:
+  // NO service worker, so there is nothing that can serve a stale copy of wallet
+  // code and nothing cached offline. It is keyed on the build MODE, so signet,
+  // regtest and every admin build emit none of it (`npm run check:pwa` builds
+  // both and looks). The icons are emitted from brand/pwa rather than public/,
+  // because public/ is copied into every build.
+  function pwaManifestPlugin() {
+    const THEME = '#080b0f'        // --bg in src/style.css
+    const SPLASH = '#070404'       // the icon artwork's own black (colors.xml)
+    const icons = [
+      { file: 'icon-192.png', sizes: '192x192', purpose: 'any' },
+      { file: 'icon-512.png', sizes: '512x512', purpose: 'any' },
+      { file: 'icon-maskable-512.png', sizes: '512x512', purpose: 'maskable' },
+    ]
+    const manifest = {
+      name: 'WhiSPa Wallet',
+      short_name: env.VITE_APP_NAME || 'WhiSPa',
+      description: 'Self-custodial, Bitcoin-only Silent Payments.',
+      id: '/',
+      start_url: '/',
+      scope: '/',
+      display: 'standalone',
+      background_color: SPLASH,
+      theme_color: THEME,
+      icons: icons.map((i) => ({
+        src: `/pwa/${i.file}`, sizes: i.sizes, type: 'image/png', purpose: i.purpose,
+      })),
+    }
+    return {
+      name: 'whispa-pwa-manifest',
+      apply: 'build',
+      transformIndexHtml(html) {
+        return html.replace(
+          '</title>',
+          `</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="${THEME}" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="${manifest.short_name}" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />`
+        )
+      },
+      generateBundle() {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'manifest.webmanifest',
+          source: JSON.stringify(manifest, null, 2) + '\n',
+        })
+        for (const i of icons) {
+          this.emitFile({
+            type: 'asset',
+            fileName: `pwa/${i.file}`,
+            source: readFileSync(resolve(__dirname, 'brand', 'pwa', i.file)),
+          })
+        }
+      },
+    }
+  }
+
   return {
-    plugins: [vue(), cspMetaPlugin()],
+    plugins: [vue(), cspMetaPlugin(), ...(mode === 'mainnet' ? [pwaManifestPlugin()] : [])],
     resolve: { alias: { '@': resolve(__dirname, 'src') } },
     // Don't emit Vite's inline module-preload polyfill: it's an inline <script>
     // that our strict CSP (script-src 'self', no unsafe-inline) blocks. Modern

@@ -9,6 +9,9 @@ Outputs
   public/favicon.png            64  browser tab
   public/apple-touch-icon.png  180  iOS home screen (full-bleed, see below)
   src/assets/icon.png          512  React Native in-app logo
+  brand/pwa/icon-192.png       192  installable web app (mainnet build only)
+  brand/pwa/icon-512.png       512  installable web app (mainnet build only)
+  brand/pwa/icon-maskable-512.png 512  same, with the safe-zone padding a mask needs
   android .../ic_launcher.png         legacy launcher, 5 densities
   android .../ic_launcher_round.png   legacy round launcher, 5 densities
   android .../ic_launcher_foreground  adaptive foreground, 5 densities
@@ -108,8 +111,31 @@ def save(img, path, size, mode="RGBA"):
     im.convert(mode).save(path)
 
 
+def pwa_icons(card, bg):
+    """The installable web app's icons. They live in brand/pwa and NOT in
+    public/, because public/ is copied into every build and the manifest that
+    names these exists only in the mainnet one (vite.config.js)."""
+    out = ROOT / "brand" / "pwa"
+    save(card, out / "icon-192.png", 192)
+    save(card, out / "icon-512.png", 512)
+    # Maskable: the platform crops it to a circle or squircle, and only the
+    # middle 80% is guaranteed to survive, so the lockup is inset like the
+    # Android adaptive foreground and sits on the card's own background.
+    canvas = Image.new("RGBA", (2048, 2048), bg + (255,))
+    art = int(round(2048 * ADAPTIVE_FILL))
+    canvas.alpha_composite(
+        flat(card, bg).convert("RGBA").resize((art, art), Image.LANCZOS),
+        dest=((2048 - art) // 2, (2048 - art) // 2),
+    )
+    save(canvas, out / "icon-maskable-512.png", 512, "RGB")
+    print("pwa: icon-192, icon-512, icon-maskable-512")
+
+
 def main():
     card, bg = load_card()
+    if "--pwa-only" in __import__("sys").argv:
+        pwa_icons(card, bg)
+        return
     hexbg = f"#{bg[0]:02x}{bg[1]:02x}{bg[2]:02x}"
     print(f"card {card.size}, background {hexbg}")
 
@@ -117,6 +143,8 @@ def main():
     save(card, ROOT / "public" / "icon.png", 512)
     save(card, ROOT / "public" / "favicon.png", 64)
     save(flat(card, bg), ROOT / "public" / "apple-touch-icon.png", 180, "RGB")
+
+    pwa_icons(card, bg)
 
     # ── React Native in-app logo ─────────────────────────────────────────────
     save(card, ROOT / "src" / "assets" / "icon.png", 512)

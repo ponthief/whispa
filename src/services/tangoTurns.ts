@@ -280,9 +280,10 @@ export function turnLine(
       // Nothing: the Match button and the coin list under it are the prompt,
       // and a line saying so was called unnecessary (2026-12-01).
       return '';
-    case 'ACCEPTED':
-      return 'Approve it.';
     default:
-      return 'Complete it.';
+      // Nothing at the other two either (2026-12-02): the Approve and Complete
+      // buttons are the prompt, and "Approve it." beside a button reading
+      // Approve said the same thing twice.
+      return '';
   }
 }

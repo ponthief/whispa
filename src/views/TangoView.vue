@@ -969,8 +969,10 @@ function statusLabel(r) {
   switch (r.status) {
     // Nothing: the row already names who it is with (2026-12-01).
     case 'PROPOSED':  return ''
-    case 'ACCEPTED':  return `${actor(r, 'b')} matched it`
-    case 'A_SIGNED':  return `${actor(r, 'a')} approved it`
+    // Nor for these two (2026-12-02): "X matched it" and "X approved it" restate
+    // a status the Step line and the buttons already carry.
+    case 'ACCEPTED':  return ''
+    case 'A_SIGNED':  return ''
     // BROADCAST means the transaction is on the network, not that it
     // settled. `settled` is the backend's one-party answer: a UTXO row
     // exists at this round's txid in one of THIS user's wallets, which only a
@@ -1396,7 +1398,8 @@ function expiresIn(r) {
     <!-- ROUNDS -->
     <template v-else-if="tab === 'rounds'">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem;">
-        <span class="text-xs text-orange">{{ board.strikeWarning(boardData) }}</span>
+        <span v-if="board.hasPublicBoardRound(rounds)" class="text-xs text-orange">{{ board.strikeWarning(boardData) }}</span>
+        <span v-else></span>
         <button class="btn btn-ghost btn-sm" :disabled="refreshing" @click="refreshAll">
           {{ refreshing ? 'Refreshing…' : '↻ Refresh' }}
         </button>

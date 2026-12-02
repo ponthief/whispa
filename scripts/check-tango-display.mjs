@@ -118,8 +118,8 @@ console.log('\nwhat each side is waiting for');
   // happens next were cut on 2026-11-28 (the Complete button and its confirm
   // already say it).
   eq('B matching', turnLine('PROPOSED', 'b', 'alice'), '');
-  eq('A approving', turnLine('ACCEPTED', 'a', 'bob'), 'Approve it.');
-  eq('B completing', turnLine('A_SIGNED', 'b', 'alice'), 'Complete it.');
+  eq('A approving', turnLine('ACCEPTED', 'a', 'bob'), '');
+  eq('B completing', turnLine('A_SIGNED', 'b', 'alice'), '');
   for (const [st, role] of [['PROPOSED', 'b'], ['ACCEPTED', 'a'], ['A_SIGNED', 'b']]) {
     const line = turnLine(st, role, 'alice');
     ok(`no next-step prose at ${st}`,

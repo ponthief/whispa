@@ -456,6 +456,26 @@ console.log('the web Initiate form: selects for coins and fee, and room between 
     /numberOfLines=\{1\}\s*adjustsFontSizeToFit/.test(fs.readFileSync('src/screens/TangoScreen.tsx', 'utf8')));
 }
 
+console.log('partner proposals carry no strike notice, and the round rows say less (2026-12-02)');
+{
+  const w4 = fs.readFileSync('src/views/TangoView.vue', 'utf8');
+  const p4 = fs.readFileSync('src/screens/TangoScreen.tsx', 'utf8');
+  ok('the Rounds line shows only when a public board round is going, on both clients',
+    /v-if="board\.hasPublicBoardRound\(rounds\)"/.test(w4) && /board\.hasPublicBoardRound\(rounds\)/.test(p4));
+  const rows = [{ offer_id: 'o', offer_public: true, status: 'PROPOSED' }];
+  ok('a public one counts', board.hasPublicBoardRound(rows) === true);
+  ok('a partner-only, an unknown, an ordinary and a finished one do not',
+    !board.hasPublicBoardRound([{ offer_id: 'o', offer_public: false, status: 'PROPOSED' }]) &&
+    !board.hasPublicBoardRound([{ offer_id: 'o', status: 'PROPOSED' }]) &&
+    !board.hasPublicBoardRound([{ offer_public: true, status: 'PROPOSED' }]) &&
+    !board.hasPublicBoardRound([{ offer_id: 'o', offer_public: true, status: 'CANCELLED' }]) &&
+    !board.hasPublicBoardRound(null));
+  for (const [name, text] of [['web', w4], ['phone', p4]]) {
+    ok(`${name}: "matched it" and "approved it" are gone from the row`,
+      !/matched it|approved it/.test(text.replace(/\/\/.*$/gm, '')));
+  }
+}
+
 console.log('the phone Tango forms use dropdowns, and the empty states are one short line (2026-12-01)');
 {
   const ui = fs.readFileSync('src/screens/settings/ui.tsx', 'utf8');

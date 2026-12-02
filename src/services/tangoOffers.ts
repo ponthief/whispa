@@ -210,6 +210,24 @@ export function strikeWarning(
   );
 }
 
+/**
+ * Whether the line about a held-up step belongs on the Rounds page at all
+ * (2026-12-02: *"too threatening for partner proposals"*). Only a round that came
+ * from a PUBLIC board proposal can strike anybody, and only one still going has
+ * a step to hold up; a person whose rounds are all with their partners is told
+ * nothing. `offer_public` is the server's own answer, written when the round
+ * was proposed, and a round that predates it reads as not public.
+ */
+export function hasPublicBoardRound(
+  rounds: { offer_id?: string | null; offer_public?: boolean | null; status: string }[] | null | undefined,
+): boolean {
+  return !!rounds?.some(
+    (r) =>
+      !!r.offer_id && r.offer_public === true &&
+      r.status !== 'BROADCAST' && r.status !== 'CANCELLED',
+  );
+}
+
 /** Why the board is closed to somebody it has banned. One line for posting and taking. */
 export function bannedLine(left: number): string {
   return `You are banned from the board for holding up Tango steps. You can come back in ${formatCountdown(left)}.`;

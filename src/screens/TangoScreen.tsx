@@ -1131,8 +1131,10 @@ export default function TangoScreen() {
     switch (r.status) {
       // Nothing: the row already names who it is with (2026-12-01).
       case 'PROPOSED': return '';
-      case 'ACCEPTED': return `${actor(r, 'b')} matched it`;
-      case 'A_SIGNED': return `${actor(r, 'a')} approved it`;
+      // Nor for these two (2026-12-02): "X matched it" and "X approved it" restate
+      // a status the Step line and the buttons already carry.
+      case 'ACCEPTED': return '';
+      case 'A_SIGNED': return '';
       // BROADCAST means the transaction is on the network, not that it
       // settled. `settled` is the backend's one-party answer: a UTXO row
       // exists at this round's txid in one of THIS user's wallets, which only
@@ -1850,13 +1852,15 @@ export default function TangoScreen() {
 
       {tab === 'rounds' ? (
         <>
-          <Text
-            style={styles.warn}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.8}>
-            {board.strikeWarning(boardData)}
-          </Text>
+          {board.hasPublicBoardRound(rounds) ? (
+            <Text
+              style={styles.warn}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}>
+              {board.strikeWarning(boardData)}
+            </Text>
+          ) : null}
           {/* EMPTY MEANS EMPTY. Both sections said so in a sentence — "Nothing
               waiting on you", "Nothing waiting on the other side" — under a
               heading that already says which side it is about. The heading

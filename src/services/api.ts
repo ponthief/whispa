@@ -1355,6 +1355,8 @@ export interface TangoRoundRow {
   id: string;
   /** Set when the round answers a board proposal. */
   offer_id?: string | null;
+  /** True when that proposal was public. Only a public one can strike anybody. */
+  offer_public?: boolean | null;
   /** Set on the answer to propose and accept only: how many of the caller's own
    *  board proposals came down because their coins went into this round. */
   withdrawn_proposals?: number;

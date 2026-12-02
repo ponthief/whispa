@@ -1003,6 +1003,24 @@ ban."* wrapped on a phone), and the phone draws it with `numberOfLines={1}` and
 in its option), and every field of the Initiate card has `1.4rem` below it. The unused `.fee-tier`
 rules are still in the file. `check:offers` pins each.
 
+**Partner proposals carry no strike, and the round rows say less** (2026-12-02: *"Partners-only
+proposals should not get strikes either... text Approve it on Approve step needs to go. button Approve
+is enough.. also, username matched is unnecessary.. Each side has limited time... text in Rounds is too
+threatening for partner proposals.. also text username approved it.. Complete it... needs removing"*).
+**Strikes:** a held-up step is a strike only on a round that answered a **public** board proposal.
+`tango_rounds.offer_public` (siLNt m050) is written at propose from the offer's own visibility,
+because by the time a round runs out its offer is long deleted; `_board_strikes(rnd)` is the one
+test the sweep and the cancel path both use, and **a round whose value is unknown (it predates the
+column) strikes nobody**. The short windows (2 hours per step) still apply to partner-only rounds:
+they protect the coins that are locked, they just cost nobody a ban. **The line:** *"Each side has 2
+hours per Tango step or a 1 day ban."* is on the Rounds tab only while a public board round is
+going (`board.hasPublicBoardRound`), on both clients; a person whose rounds are all with partners
+sees none. **The rows:** `turnLine` is now empty at every status except Done (*"Approve it."* and
+*"Complete it."* are gone; the buttons are the prompt), and `statusLabel` is empty at ACCEPTED and
+A_SIGNED (*"X matched it"* and *"X approved it"* are gone). **Know what that costs:** at those two
+steps a row says only *Step N of 5*, who it is with and the time left, so the state is carried by
+the step number and which button is there. `check:offers` and `check:signing:display` pin each.
+
 The Send **Confirm Broadcast** modal's rows had no gap, so a long address ran
 into its *Recipient* label; `.tx-detail-row` in `SendView.vue` now has one, the
 label cannot shrink and the value is right-aligned.

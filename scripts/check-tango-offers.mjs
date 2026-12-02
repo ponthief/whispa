@@ -143,7 +143,8 @@ ok('answering an offer sends its id',
 ok('the CJ form shows the offer instead of the partner picker when answering',
   /v-if="offerTarget"/.test(web) && /v-else class="field">\s*<label[^>]*>Partner</.test(web));
 ok('the amount is read-only and the coin split locked while answering',
-  /:readonly="!!offerTarget"/.test(web) && /:disabled="!!offerTarget && pieces !== n"/.test(web));
+  /:readonly="!!offerTarget"/.test(web) &&
+  /v-model\.number="pieces" :disabled="!!offerTarget"/.test(web));
 ok('the countdown is the shared rule on the server clock',
   /board\.secondsLeft\(/.test(web) && /board\.formatCountdown\(/.test(web) &&
   /boardData\.value\?\.now/.test(web));
@@ -262,10 +263,10 @@ console.log('holding up a step is a strike for either seat, and the ban is warne
   const withNumbers = { step_seconds: 7200, ban_seconds: 86400 };
   const w = board.strikeWarning(withNumbers);
   ok('the warning is the one sentence, in the server numbers',
-    w === 'Each side has 2 hours to complete Tango steps or face a 1 day ban.', w);
+    w === 'Each side has 2 hours per Tango step or a 1 day ban.', w);
   ok('a different server number is a different warning (nothing is written in)',
     board.strikeWarning({ step_seconds: 3600, ban_seconds: 3 * 86400 }) ===
-      'Each side has 1 hour to complete Tango steps or face a 3 day ban.');
+      'Each side has 1 hour per Tango step or a 3 day ban.');
   ok('it counts no strikes',
     !/strike/i.test(w) && !/strike/i.test(board.STEP_WARNING_PLAIN));
   ok('an older server with no numbers gets the sentence with none',
@@ -440,6 +441,20 @@ ok('web: the operator can list, take down and ban',
 ok('the phone proposal type carries offer_id', /offer_id\?: string;/.test(phApi));
 ok('an offer names no coins: posting sends a wallet, an amount, a split and visibility only',
   /wallet_id: string;\s*denom_sats: number;\s*pieces: number;\s*visibility: OfferVisibility;/.test(phApi));
+
+console.log('the web Initiate form: selects for coins and fee, and room between fields (2026-12-02)');
+{
+  const w3 = fs.readFileSync('src/views/TangoView.vue', 'utf8');
+  ok('coins out and the fee rate are selects, not rows of boxes',
+    /<select class="input tg-sel" v-model\.number="pieces"/.test(w3) &&
+    /@change="selectFeeTier\(\$event\.target\.value\)"/.test(w3));
+  ok('each field of the form has room below it', /\.tg-form > \.field \{ margin-bottom: 1\.4rem; \}/.test(w3));
+  ok('a ban from strangers is worded only for a public proposal',
+    /if \(postVisibility\.value !== 'anyone'\) return ''/.test(w3) &&
+    /if \(postVisibility !== 'anyone'\) return '';/.test(fs.readFileSync('src/screens/TangoScreen.tsx', 'utf8')));
+  ok('the Rounds line is one line on the phone',
+    /numberOfLines=\{1\}\s*adjustsFontSizeToFit/.test(fs.readFileSync('src/screens/TangoScreen.tsx', 'utf8')));
+}
 
 console.log('the phone Tango forms use dropdowns, and the empty states are one short line (2026-12-01)');
 {

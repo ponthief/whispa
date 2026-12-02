@@ -191,7 +191,7 @@ export function canPost(
  * underneath it.
  */
 export const STEP_WARNING_PLAIN =
-  'Each side has limited time to complete Tango steps or face a ban.';
+  'Each side has limited time per Tango step or a ban.';
 
 /**
  * The one line about holding up a step, STATIC at the top of the Rounds page
@@ -205,8 +205,8 @@ export function strikeWarning(
 ): string {
   if (!b?.ban_seconds || !b.step_seconds) return STEP_WARNING_PLAIN;
   return (
-    `Each side has ${formatDuration(b.step_seconds)} to complete Tango steps ` +
-    `or face a ${formatDuration(b.ban_seconds).replace(/s$/, '')} ban.`
+    `Each side has ${formatDuration(b.step_seconds)} per Tango step ` +
+    `or a ${formatDuration(b.ban_seconds).replace(/s$/, '')} ban.`
   );
 }
 

@@ -575,13 +575,15 @@ export default function TangoScreen() {
     const b = boardData;
     if (!b) return '';
     if (b.enabled === false) return 'The board is switched off right now.';
+    // A ban is from strangers: a proposal to partners is still allowed.
     if (b.suspended_for > 0) {
+      if (postVisibility !== 'anyone') return '';
       const left = board.secondsLeft(b.now + b.suspended_for, b.now, boardFetchedAt, nowMs);
       return left > 0 ? board.bannedLine(left) : '';
     }
     if (b.can_post === false) return 'Proposing is switched off for this account.';
     return '';
-  }, [boardData, boardFetchedAt, nowMs]);
+  }, [boardData, boardFetchedAt, nowMs, postVisibility]);
   // Why TAKING is closed right now (backed out of rounds the maker had matched),
   // worded from the server's `take_suspended_for` on the same clock.
   const takeBlocked = useMemo(
@@ -1848,7 +1850,13 @@ export default function TangoScreen() {
 
       {tab === 'rounds' ? (
         <>
-          <Text style={styles.warn}>{board.strikeWarning(boardData)}</Text>
+          <Text
+            style={styles.warn}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}>
+            {board.strikeWarning(boardData)}
+          </Text>
           {/* EMPTY MEANS EMPTY. Both sections said so in a sentence — "Nothing
               waiting on you", "Nothing waiting on the other side" — under a
               heading that already says which side it is about. The heading

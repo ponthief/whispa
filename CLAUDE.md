@@ -982,6 +982,27 @@ only **"Currently unavailable."** when the server cannot pay it (`ready` false),
 for lightning change" as that unavailable state, which is an inference**: if the five-line ready
 card was the one meant, say so. **Not seen on a device.**
 
+**A strike ban is from strangers, the Rounds line is one line, and the web Initiate form is calmer**
+(2026-12-02: *"web app Initiate screen is also cluttered.. amount each sats is too close to text
+fields.. text Each side has 2 hours.. in mobile goes across 2 lines.. just 1 line.. user is banned
+from Proposal, but when private proposal made he should not be banned unless he takes the offer"*).
+**The ban:** a strike ban no longer stops a proposal made only to the user's partners
+(`visibility = connections`), and it no longer takes those down when it starts
+(`delete_public_tango_offers_for_user_network`); it still refuses a public proposal and taking
+**any** offer, and the operator's switch and permanent *Ban from board* still refuse everything.
+`GET /tango/offers` reports `can_post: true` for a suspension and keeps `suspended_for`, so the
+clients word the ban only while the chosen visibility is *Public*. **This is a reading of an
+ambiguous sentence**: it takes "private proposal" as a Partners-only one and "takes the offer" as
+the ban's remaining effect. If it meant that a maker whose Partners-only proposal goes unanswered
+should not be *struck* at all, that is a separate change (strikes on board rounds are still counted
+for private proposals). **The line:** `strikeWarning` now reads *"Each side has 2 hours per Tango
+step or a 1 day ban."* (49 characters; *"Each side has 2 hours to complete Tango steps or face a 1 day
+ban."* wrapped on a phone), and the phone draws it with `numberOfLines={1}` and
+`adjustsFontSizeToFit` as a backstop; **not seen on a device**. **The form:** *Coins out* and
+*Fee rate* are `<select>`s (the anonymity wording sits in the option, the fee tier's rate and time
+in its option), and every field of the Initiate card has `1.4rem` below it. The unused `.fee-tier`
+rules are still in the file. `check:offers` pins each.
+
 The Send **Confirm Broadcast** modal's rows had no gap, so a long address ran
 into its *Recipient* label; `.tx-detail-row` in `SendView.vue` now has one, the
 label cannot shrink and the value is right-aligned.

@@ -550,7 +550,9 @@ const postBlocked = computed(() => {
   const b = boardData.value
   if (!b) return ''
   if (b.enabled === false) return 'The board is switched off right now.'
+  // A ban is from strangers: a proposal to partners is still allowed.
   if (b.suspended_for > 0) {
+    if (postVisibility.value !== 'anyone') return ''
     const left = board.secondsLeft(b.now + b.suspended_for, b.now, boardFetchedAt.value, nowMs.value)
     if (left > 0) {
       return board.bannedLine(left)
@@ -1079,7 +1081,7 @@ function expiresIn(r) {
 
       <div class="card">
         <div class="card-header">{{ offerTarget ? 'Respond to proposal' : 'Choose your partner' }}</div>
-        <div class="card-body">
+        <div class="card-body tg-form">
           <div v-if="offerTarget" class="field">
             <label class="text-dim text-xs">Partner</label>
             <div class="tg-offer-line">
@@ -1106,45 +1108,24 @@ function expiresIn(r) {
           </div>
 
           <div class="field">
-            <label class="text-dim text-xs">Number of coins to come out from mini-coinjoin:</label>
-            <!-- Its own control, not the fee tiers'. Those are left-aligned
-                 cells in an auto-fit grid sized for three lines of text, so a
-                 one-word label sat small against the left edge of a wide box
-                 and the choice read as three faint rectangles. -->
-            <div class="piece-tiers">
-              <button v-for="n in [1, 2, 3]" :key="n" type="button"
-                      class="piece-tier" :class="{ active: pieces === n }"
-                      :disabled="!!offerTarget && pieces !== n"
-                      @click="pieces = n">
-                {{ n }}<span class="pt-unit">{{ n === 1 ? 'coin' : 'coins' }}</span>
-              </button>
-            </div>
-            <p class="text-dim text-xs" style="margin-top:0.25rem;">
-              {{ pieces === 1
-                ? 'Low anonymity. Cheapest in miner fees.'
-                : pieces === 2
-                  ? 'Medium anonymity. Costs more in miner fees.'
-                  : 'High anonymity. Costs the most in miner fees.' }}
-            </p>
+            <label class="text-dim text-xs">Coins out</label>
+            <select class="input tg-sel" v-model.number="pieces" :disabled="!!offerTarget">
+              <option :value="1">1 coin — low anonymity, cheapest in fees</option>
+              <option :value="2">2 coins — medium anonymity, costs more</option>
+              <option :value="3">3 coins — high anonymity, costs the most</option>
+            </select>
           </div>
 
           <div class="field">
             <label class="text-dim text-xs">Fee rate</label>
-            <div v-if="feeTiers" class="fee-tiers">
-              <button v-for="(meta, key) in feeTierLabels" :key="key" type="button"
-                      class="fee-tier" :class="{ active: feeChoice === key }"
-                      @click="selectFeeTier(key)" :disabled="!feeTiers[key]">
-                <span class="ft-label">{{ meta.label }}</span>
-                <span class="ft-rate">{{ feeTiers[key] }} sat/vB</span>
-                <span class="ft-hint">{{ meta.hint }}</span>
-              </button>
-              <button type="button" class="fee-tier" :class="{ active: feeChoice === 'custom' }"
-                      @click="selectFeeTier('custom')">
-                <span class="ft-label">Custom</span>
-                <span class="ft-rate">{{ feeChoice === 'custom' ? feeRate + ' sat/vB' : '—' }}</span>
-                <span class="ft-hint">set manually</span>
-              </button>
-            </div>
+            <select v-if="feeTiers" class="input tg-sel" :value="feeChoice"
+                    @change="selectFeeTier($event.target.value)">
+              <option v-for="(meta, key) in feeTierLabels" :key="key" :value="key"
+                      :disabled="!feeTiers[key]">
+                {{ meta.label }} · {{ feeTiers[key] }} sat/vB · {{ meta.hint }}
+              </option>
+              <option value="custom">Custom</option>
+            </select>
             <input v-if="!feeTiers || feeChoice === 'custom'" class="input mono tg-num"
                    v-model="feeRate" inputmode="decimal" placeholder="1" style="margin-top:6px;" />
           </div>
@@ -1756,6 +1737,10 @@ function expiresIn(r) {
 .tg-pill-off { background: rgba(255,255,255,0.08); color: var(--text-dim); }
 .tg-num { max-width: 110px; align-self: flex-start; }
 .tg-amt { max-width: 140px; align-self: flex-start; }
+.tg-sel { max-width: 340px; }
+/* Each field of the Initiate form stands apart from the next: the labels read
+   as belonging to the control under them, not to the one above. */
+.tg-form > .field { margin-bottom: 1.4rem; }
 .fee-tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px,1fr)); gap: 8px; }
 @media (max-width: 560px) {
   .fee-tiers { grid-template-columns: repeat(2, 1fr); }

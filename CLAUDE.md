@@ -1110,6 +1110,13 @@ Search Console (sitemap submitted, a request to index the home page), time, and 
 competes with unrelated results. The sitemap, canonical URLs and structured data were checked for well-formedness only, not
 against Google's tools. Untested against a running Caddy.
 
+**Meta descriptions carry the search terms (2026-12-03: *"add keywords to meta description for search"*).** Each siLNt page's
+`description` now names Bitcoin, Silent Payments (BIP-352), BitMail (BIP-353), Tango, no KYC and Android/web where they apply, in
+about 150 to 175 characters, as sentences and not a keyword list. **What that buys:** Google shows the description as the snippet and
+may rewrite it, and it does not use it to rank; there is no `keywords` meta tag because Google ignores it. A few run past the
+roughly 160 characters Google shows on desktop and will be cut there. The home, download and features `og:description` match;
+the others keep their own shorter social text.
+
 ## BitMail is published only through the approval queue (2026-12-01)
 
 An admin was pinged *"New BitMail request"*, found no request row and no log line of it, and found

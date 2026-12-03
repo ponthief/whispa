@@ -102,10 +102,11 @@ router.beforeEach((to) => {
   if (to.name === 'login' && auth.hasCredentials) {
     return { name: IS_ADMIN_BUILD ? 'admin' : 'wallets' }
   }
-  // Swaps need a Boltz backend (regtest/mainnet only — no Boltz signet).
+  // Swaps need a Boltz backend, and the web app only offers them on regtest:
+  // mainnet web (the installable app) has none, signet has no Boltz.
   if (to.name === 'swap') {
     const lock = import.meta.env.VITE_NETWORK_LOCK || null
-    if (lock !== 'regtest' && lock !== 'mainnet') return { name: 'wallets' }
+    if (lock !== 'regtest') return { name: 'wallets' }
   }
   // PayJoin is behind an explicit build flag (default off). It is the PSBT
   // flavour: descriptors, P2WPKH and an external signer, which is why it is

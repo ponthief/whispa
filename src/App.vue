@@ -6,6 +6,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useUnitsStore } from '@/stores/units'
 import { useToasts, pushToast, dismissToast } from '@/stores/toasts'
 import { notifySwapCompleted } from '@/stores/swapevents'
+import InstallPrompt from '@/components/InstallPrompt.vue'
 import { getPendingSends, removePendingSend, sendKind } from '@/stores/pendingsends'
 import { verifyBitmailTamper } from '@/stores/bitmailpins'
 import { setBitmailTamper, bitmailTampered } from '@/stores/bitmailalert'
@@ -41,7 +42,10 @@ onErrorCaptured((err, instance, info) => {
 const NETWORK_LOCK = import.meta.env.VITE_NETWORK_LOCK || null
 // Swaps require a Boltz backend, which only exists on regtest and mainnet
 // (there is no Boltz signet). Show the Swap tab only where it can actually work.
-const SWAP_ENABLED = NETWORK_LOCK === 'regtest' || NETWORK_LOCK === 'mainnet'
+// MAINNET WEB HAS NO SWAPS (2026-12-03, on the user's instruction, for the
+// installable web app): the mainnet web build exists for the PWA, the server's
+// swap routes are off, and the phone app is a separate client. Regtest only.
+const SWAP_ENABLED = NETWORK_LOCK === 'regtest'
 // PayJoin (imported BIP-84 watch-only + external Sparrow signing) is a feature
 // toggle, default OFF. Works on any network, so it's gated by an explicit build
 // flag rather than the network lock. Set VITE_PAYJOIN_ENABLED=true to show it.
@@ -624,6 +628,8 @@ function logout() {
 
 <template>
   <div class="grid-bg"></div>
+
+  <InstallPrompt />
 
   <div class="toast-stack">
     <div v-for="t in toasts" :key="t.id" class="toast" :class="'toast-' + t.type" @click="dismissToast(t.id)">

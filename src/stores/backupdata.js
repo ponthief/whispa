@@ -121,6 +121,7 @@ export const BACKUP_EXCLUDED = {
   // Display preferences. Left out because they are not what the file is for
   // and are one tap to set, not because restoring one would do harm.
   thrilla_unit: 'display preference',
+  thrilla_install_dismissed: 'when the install prompt was last dismissed on this browser',
   thrilla_usd_rate: 'a cached rate; it refreshes',
   thrilla_wallet_id: 'which wallet is selected right now',
 }

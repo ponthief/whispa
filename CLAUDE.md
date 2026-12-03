@@ -1064,6 +1064,23 @@ publicly reachable mainnet web wallet, which the project had not had; account cr
 deploy of the blank build exist, and none of them can be done from here; the host name `app.` is my choice, not
 the user's. Untested against a running Caddy. **Not seen on a device.**
 
+**No swaps on the mainnet web app, and an install popup (2026-12-03: *"remove Swap feature for mainnet build in pwa..
+i want to just install Pwa not land user on app.whispawallet.com.. there should be a pop up asking user to install
+it"*).** `SWAP_ENABLED` (App.vue) and the `swap` route guard are **regtest only** now: the Swap tab, the swap
+poller and the route are gone from the mainnet web build, whose only job is the installable app. Hidden by build,
+not deleted: `SwapView.vue`, the api calls and the regtest path are untouched, and the phone is a separate client.
+The server's swap routes were already off (see "The Boltz swap routes are off"). **A popup asks to install**
+(`components/InstallPrompt.vue`, mounted in `App.vue`, mainnet only, never inside the installed app): on Chromium it
+uses `beforeinstallprompt` and an **Install** button that opens the browser's own dialog; on iOS there is no such
+API, so it says *Tap Share, then Add to Home Screen*; other browsers get nothing. *Not now* is remembered for two
+weeks (`thrilla_install_dismissed`, in `BACKUP_EXCLUDED`). **A page on whispawallet.com cannot install the app on
+app.whispawallet.com**, because a browser installs a web app only from the origin that serves it, so the download
+page's button links to `https://app.whispawallet.com/?install`, which shows the popup even after a dismissal; the user
+does land on the app for a moment, and nothing can change that. Driven in Chromium against the built mainnet app with
+a synthetic `beforeinstallprompt` (popup, Install calls `prompt()`, dismissal remembered, `?install` overrides it,
+signet shows none, iOS user agent shows the instructions); **not seen on a real phone**, where the event only fires
+once the browser's own install criteria are met. `check:pwa` pins the swap gate and the popup's rules.
+
 ## BitMail is published only through the approval queue (2026-12-01)
 
 An admin was pinged *"New BitMail request"*, found no request row and no log line of it, and found

@@ -69,6 +69,20 @@ try {
     ok(`${mode}: no manifest link or standalone tags`,
       !/rel="manifest"/.test(h) && !/apple-mobile-web-app-capable/.test(h));
   }
+
+  // Source-side pins for 2026-12-03: no swaps on the mainnet web app, and the
+  // install popup is mainnet-only, never in the installed app, and mounted.
+  console.log('source');
+  const strip = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/<!--[\s\S]*?-->/g, '');
+  const app = strip(readFileSync('src/App.vue', 'utf8'));
+  const router = strip(readFileSync('src/router/index.js', 'utf8'));
+  ok('the web app offers swaps on regtest only', /const SWAP_ENABLED = NETWORK_LOCK === 'regtest'\s*\n/.test(app));
+  ok('the swap route is refused unless regtest', /lock !== 'regtest'\) return/.test(router) && !/lock !== 'mainnet'/.test(router));
+  const ip = strip(readFileSync('src/components/InstallPrompt.vue', 'utf8'));
+  ok('the install popup is mainnet only', /VITE_NETWORK_LOCK[^\n]*===\s*'mainnet'/.test(ip) && /if \(!MAINNET\) return/.test(ip));
+  ok('it never shows inside the installed app', /display-mode: standalone/.test(ip) && /!standalone\(\)/.test(ip));
+  ok('?install shows it even after a dismissal', /has\('install'\)/.test(ip) && /forced \|\| !recentlyDismissed\(\)/.test(ip));
+  ok('App.vue mounts it', /<InstallPrompt \/>/.test(app));
 } finally {
   for (const d of dirs) rmSync(d, { recursive: true, force: true });
 }

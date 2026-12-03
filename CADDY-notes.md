@@ -194,18 +194,64 @@ registration endpoint specifically.
 If a custom Caddy build is unwelcome, Cloudflare in front gives the same thing
 plus bot scoring and ASN rules, and the Turnstile account already exists.
 
-## The installable web app (mainnet only)
+## The installable web app (mainnet only) lives on its own host
+
+**`whispawallet.com` is the marketing site, not the app** (found 2026-12-03: the
+download page's button to "the mainnet web app" landed on `index.html`, the
+landing page). Its block serves `/var/www/whispawallet`, which holds the
+siLNt `*.html` pages, and the first version of this section told you to put the
+PWA headers there. **Do not**: the manifest would sit on the landing page, and
+there was no mainnet web app to install. The web app needs a host of its own,
+and `app.whispawallet.com` is the name used here (add the DNS record, proxied,
+beside the others).
 
 The mainnet web build emits `manifest.webmanifest` and three icons under `/pwa/`
-(see "The mainnet web app is installable" in CLAUDE.md). Caddy's `file_server`
-already serves all of it; the only lines worth adding are in the **mainnet** site
-block (`whispawallet.com`), inside the final `handle { ... }` that serves
-`/var/www/whispawallet`. **Not** in the signet, regtest or admin blocks: those
-builds contain no manifest, and `npm run check:pwa` is what keeps it so.
+(see "The mainnet web app is installable" in CLAUDE.md). **Build it for a
+same-origin host**, like signet:
 
+```bash
+npm run build:mainnet:web        # VITE_LNBITS_URL= vite build --mode mainnet
+# copy dist/ to /var/www/whispawallet-app/dist
 ```
+
+Plain `build:mainnet` bakes in `https://lnbits.whispawallet.com`, which is right
+for the phone and wrong here: that host's CORS answers only `https://localhost`,
+so a page on another origin would have every API call refused. The blank URL
+sends calls to the page's own origin, and the block below proxies them, exactly
+as signet's does. It also leaves the built CSP at `connect-src 'self'`, so
+signet's header CSP can be copied **as it is** (checked: the blank build's
+`<meta>` CSP is the signet one). `npm run check:pwa` still builds with the
+default env; the blank build was run separately and has no `lnbits.whispawallet.com`
+anywhere in `dist/`.
+
+```caddyfile
+app.whispawallet.com {
+	header {
+		Content-Security-Policy "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		X-Frame-Options "DENY"
+		Permissions-Policy "geolocation=(), microphone=(), camera=(self), payment=()"
+	}
+	handle /api/* {
+		reverse_proxy localhost:5000 {
+			header_up Host lnbits.whispawallet.com
+		}
+	}
+	handle /siLNt/* {
+		reverse_proxy localhost:5000 {
+			header_up Host lnbits.whispawallet.com
+		}
+	}
 	handle {
-		root * /var/www/whispawallet
+		root * /var/www/whispawallet-app/dist
+
+		@assets path /assets/*
+		handle @assets {
+			header Cache-Control "public, max-age=31536000, immutable"
+			file_server
+		}
+
 		header /index.html Cache-Control "no-store, no-cache, must-revalidate"
 
 		# Installable web app. The manifest is revalidated so an edit reaches
@@ -217,33 +263,38 @@ builds contain no manifest, and `npm run check:pwa` is what keeps it so.
 		try_files {path} /index.html
 		file_server
 	}
+	log {
+		output file /var/log/caddy/app-access.log
+		format transform "{common_log}"
+	}
+}
 ```
 
-The Content-Type line is belt and braces (browsers parse the manifest either way,
-and Go's MIME table may or may not know `.webmanifest`). **There is no service
-worker**, so nothing here needs `worker-src` or a cache header for one.
+There is **no service worker**, so nothing here needs `worker-src` or a cache
+header for one. The `/api/*` and `/siLNt/*` proxies deliberately do not carry the
+`@boltcard`, nostr or `/new` handles: those belong to the marketing host.
 
 Check after deploying, from outside:
 
 ```bash
-curl -sI https://whispawallet.com/manifest.webmanifest   # 200, application/manifest+json
-curl -sI https://whispawallet.com/pwa/icon-512.png       # 200, image/png
-curl -s  https://whispawallet.com/ | grep -o 'rel="manifest"[^>]*'
+curl -sI https://app.whispawallet.com/manifest.webmanifest   # 200, application/manifest+json
+curl -sI https://app.whispawallet.com/pwa/icon-512.png       # 200, image/png
+curl -s  https://app.whispawallet.com/ | grep -o 'rel="manifest"[^>]*'
 ```
 
-Not tested against a running Caddy from here; the `header <path> Content-Type`
-pattern is the one the `fdroid.` block already uses for `.apk`.
+Not tested against a running Caddy from here. **Know what this host is:** it is
+the real mainnet web wallet, reachable by anyone who has the URL, which is not
+the "closed to the outside" setup the project has otherwise had for web mainnet
+(onboarding is still the phone app, and account creation on this host is whatever
+`/siLNt/api/v1/auth/register-start` allows, with Turnstile's `enforce` setting
+deciding whether a browser can register at all). Say so if that host should sit
+behind something first.
 
-**Noticed while reading the mainnet block, and not changed:** unlike the signet
-block it sets no `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`
-or `Referrer-Policy` header, so the page can be framed and only the `<meta>` CSP
-applies. Copying the signet header block across is **not** a straight paste: the
-mainnet build's `connect-src` names `https://lnbits.whispawallet.com` (and its
-`wss://` twin) when `VITE_LNBITS_URL` is absolute, and a header CSP of
-`connect-src 'self'` would be intersected with it and block every API call
-(`CSP-notes.md`, "the intersection is a trap"). `X-Frame-Options "DENY"`,
-`X-Content-Type-Options "nosniff"` and `Referrer-Policy "no-referrer"` are safe
-to add as they are.
+**Noticed and not changed:** the `whispawallet.com` block sets no
+`Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options` or
+`Referrer-Policy` header. It is a static marketing site, so that matters less;
+the three that are safe to add as they are are `X-Frame-Options "DENY"`,
+`X-Content-Type-Options "nosniff"` and `Referrer-Policy "no-referrer"`.
 
 ## What is deliberately not here
 

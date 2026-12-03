@@ -1050,12 +1050,19 @@ Safari's seven-day clearing of a site's storage not applying to a home-screen we
 because the browser vault holds keys. An installed iOS web app has **its own storage**, separate from
 Safari's, so a wallet unlocked in the browser is not there after installing and is restored from a
 backup file. **Not built:** web push (needs a subscription table and sender in siLNt, and iOS only
-delivers it to an installed app; texts must still carry no amounts) and any offline mode. **Caddy:** the
-mainnet site block gets three `header` lines (manifest Content-Type and no-cache, icons one day),
-written out in `CADDY-notes.md` ("The installable web app"); untested against a running Caddy. The CSP needs no
-change (`manifest-src` falls back to `default-src 'self'`, and the icons are same-origin). **Not seen
-on a device.** Web mainnet is still closed to the outside (onboarding is the phone app), so this
-reaches existing users only.
+delivers it to an installed app; texts must still carry no amounts) and any offline mode. **Caddy, corrected 2026-12-03:** the
+first version put the three `header` lines in the `whispawallet.com` block. **That host is the marketing site**
+(`/var/www/whispawallet`, the siLNt `*.html` pages) and no mainnet web app was served anywhere, so the download
+page's "web app" button landed on `index.html` (*"doesn't work!!! throws user to index.html not pwa"*). The app
+now has its own host, **`app.whispawallet.com`**, with a block modelled on signet's and the PWA headers in it
+(`CADDY-notes.md`, "lives on its own host"). It is built with **`npm run build:mainnet:web`**
+(`VITE_LNBITS_URL=` blank, same-origin): the plain mainnet build bakes in `lnbits.whispawallet.com`, whose CORS
+answers only `https://localhost`, so a page on another origin would be refused on every call. Blank also keeps the
+built CSP at `connect-src 'self'`, so signet's header CSP is copied as it is. **Know what that costs:** this is a
+publicly reachable mainnet web wallet, which the project had not had; account creation there is whatever
+`register-start` and Turnstile's `enforce` allow. **Nothing is live until** the DNS record, the Caddy block and a
+deploy of the blank build exist, and none of them can be done from here; the host name `app.` is my choice, not
+the user's. Untested against a running Caddy. **Not seen on a device.**
 
 ## BitMail is published only through the approval queue (2026-12-01)
 

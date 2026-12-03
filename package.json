@@ -19,6 +19,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "build:mainnet": "vite build --mode mainnet",
+    "build:mainnet:web": "VITE_LNBITS_URL= vite build --mode mainnet",
     "preview:mainnet": "vite preview --mode mainnet",
     "build:signet": "vite build --mode signet",
     "preview:signet": "vite preview --mode signet",

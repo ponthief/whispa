@@ -1102,7 +1102,7 @@ which is what Google showed for the site; search engines keep a cached title for
 linger. Rendered at 1100px and 390px in Chromium; the bar was driven against the built mainnet app.
 
 **Search (2026-12-03: *"make it Self custodial SilentPayments wallet… how to increase searchability on google?"*).** The home
-title and `og:title` read **"WhiSPa Wallet — Self-custodial Silent Payments wallet"**. siLNt also gained `robots.txt`, `sitemap.xml`
+title and `og:title` read **"WhiSPa Wallet — Self-custodial Bitcoin Silent Payments wallet"** (Bitcoin added on "you forgot to mention Bitcoin in title"). siLNt also gained `robots.txt`, `sitemap.xml`
 (the six pages), a canonical link on each page and `SoftwareApplication` structured data on the home page, and the
 `app.whispawallet.com` Caddy block carries `X-Robots-Tag: noindex, nofollow` so the wallet's login page is not what Google shows.
 **None of this ranks anything by itself**: it makes the site crawlable and unambiguous. Ranking needs the site registered in Google

@@ -1117,6 +1117,19 @@ may rewrite it, and it does not use it to rank; there is no `keywords` meta tag 
 roughly 160 characters Google shows on desktop and will be cut there. The home, download and features `og:description` match;
 the others keep their own shorter social text.
 
+**The app's Caddy block was wrong, found by checking the deployed host (2026-12-03: *"have deployed.. can you check?"*, then *"not sure
+about 2 and 3"*).** Two faults in the block the notes gave, both reproduced by running Caddy 2.8.4 against a built copy: the page at
+`/` and every SPA route carried no `Cache-Control` (the rule matched only `/index.html`, and it runs before `try_files` rewrites the
+path), and a **missing** `/assets/x.js` returned **200 with the HTML page** instead of 404, because `try_files` runs before `handle`
+whatever the written order. The first lets a browser keep a stale page naming scripts that no longer exist; the second turns that
+into a confusing "wrong MIME type" error. The block in `CADDY-notes.md` now nests sibling `handle`s (assets, pwa, manifest, the
+page) with `try_files` only in the last, and caches a hashed asset for a year only when the file exists (`@found file`), so a 404 is
+not cached. Verified against the same files: `/` and `/wallets` no-store, a real asset immutable, a missing one 404 with no cache
+header. **Not checked live:** the corrected block is not deployed; signet's block was written with the same pattern and likely has
+both faults (not looked at). Also seen on the live host: Cloudflare injects its Web Analytics beacon and the CSP blocks it, a
+console error and nothing else. Live checks that passed: manifest and icon served, same-origin API proxy answers, no swaps and the
+install code in the bundle, marketing pages and `robots.txt`/`sitemap.xml` current, the CSP and frame headers present.
+
 ## BitMail is published only through the approval queue (2026-12-01)
 
 An admin was pinged *"New BitMail request"*, found no request row and no log line of it, and found

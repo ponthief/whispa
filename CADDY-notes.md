@@ -243,28 +243,39 @@ app.whispawallet.com {
 			header_up Host lnbits.whispawallet.com
 		}
 	}
+	# Not a page to find on Google; the marketing site is.
+	header X-Robots-Tag "noindex, nofollow"
+
 	handle {
 		root * /var/www/whispawallet-app/dist
 
-		@assets path /assets/*
-		handle @assets {
-			header Cache-Control "public, max-age=31536000, immutable"
+		# Sibling handles run in written order and only one runs. Do NOT put
+		# try_files beside them: Caddy runs try_files BEFORE handle whatever the
+		# order written, so it rewrites /assets/missing.js to /index.html first and
+		# a missing script comes back as a 200 page (found by running Caddy 2.8.4
+		# on 2026-12-03; the first version of this block had exactly that).
+		handle /assets/* {
+			# Only for a file that exists, so a 404 is not cached for a year.
+			@found file
+			header @found Cache-Control "public, max-age=31536000, immutable"
 			file_server
 		}
-
-		header /index.html Cache-Control "no-store, no-cache, must-revalidate"
-
-		# The wallet is not a page to find on Google; the marketing site is.
-		header X-Robots-Tag "noindex, nofollow"
-
-		# Installable web app. The manifest is revalidated so an edit reaches
-		# installed copies; the icons are not content-hashed, so a day, not a year.
-		header /manifest.webmanifest Content-Type "application/manifest+json"
-		header /manifest.webmanifest Cache-Control "no-cache"
-		header /pwa/* Cache-Control "public, max-age=86400"
-
-		try_files {path} /index.html
-		file_server
+		handle /pwa/* {
+			header Cache-Control "public, max-age=86400"
+			file_server
+		}
+		handle /manifest.webmanifest {
+			header Content-Type "application/manifest+json"
+			header Cache-Control "no-cache"
+			file_server
+		}
+		handle {
+			# The page itself (/, /wallets, /index.html): never cached, so a
+			# deploy is picked up and the script names inside it are current.
+			header Cache-Control "no-store, no-cache, must-revalidate"
+			try_files {path} /index.html
+			file_server
+		}
 	}
 	log {
 		output file /var/log/caddy/app-access.log
@@ -273,7 +284,7 @@ app.whispawallet.com {
 }
 ```
 
-There is **no service worker**, so nothing here needs `worker-src` or a cache
+**Deploy the new `assets/` before `index.html`**, or a page can name a script that is not there yet. There is **no service worker**, so nothing here needs `worker-src` or a cache
 header for one. The `/api/*` and `/siLNt/*` proxies deliberately do not carry the
 `@boltcard`, nostr or `/new` handles: those belong to the marketing host.
 

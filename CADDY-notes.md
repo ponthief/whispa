@@ -254,6 +254,9 @@ app.whispawallet.com {
 
 		header /index.html Cache-Control "no-store, no-cache, must-revalidate"
 
+		# The wallet is not a page to find on Google; the marketing site is.
+		header X-Robots-Tag "noindex, nofollow"
+
 		# Installable web app. The manifest is revalidated so an edit reaches
 		# installed copies; the icons are not content-hashed, so a day, not a year.
 		header /manifest.webmanifest Content-Type "application/manifest+json"

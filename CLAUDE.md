@@ -1101,6 +1101,15 @@ is gone from the grid; the signet web link moved under the button; `styles.css?v
 which is what Google showed for the site; search engines keep a cached title for days or weeks, so the old one will
 linger. Rendered at 1100px and 390px in Chromium; the bar was driven against the built mainnet app.
 
+**Search (2026-12-03: *"make it Self custodial SilentPayments wallet… how to increase searchability on google?"*).** The home
+title and `og:title` read **"WhiSPa Wallet — Self-custodial Silent Payments wallet"**. siLNt also gained `robots.txt`, `sitemap.xml`
+(the six pages), a canonical link on each page and `SoftwareApplication` structured data on the home page, and the
+`app.whispawallet.com` Caddy block carries `X-Robots-Tag: noindex, nofollow` so the wallet's login page is not what Google shows.
+**None of this ranks anything by itself**: it makes the site crawlable and unambiguous. Ranking needs the site registered in Google
+Search Console (sitemap submitted, a request to index the home page), time, and links from elsewhere; the name "whispa" also
+competes with unrelated results. The sitemap, canonical URLs and structured data were checked for well-formedness only, not
+against Google's tools. Untested against a running Caddy.
+
 ## BitMail is published only through the approval queue (2026-12-01)
 
 An admin was pinged *"New BitMail request"*, found no request row and no log line of it, and found

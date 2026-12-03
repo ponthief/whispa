@@ -586,8 +586,8 @@ onBeforeUnmount(() => {
           <div v-if="reqError" class="alert alert-error">⚠ {{ reqError }}</div>
           <div v-if="reqSuccess" class="alert alert-success">✓ {{ reqSuccess }}</div>
 
-          <div v-if="requestForm.wallet_id && !auth.hasWalletKeys(requestForm.wallet_id)" class="alert alert-warn">
-            🔑 This wallet's keys aren't on this device. Recover them (Wallets → Recover Keys) before requesting a BitMail.
+          <div v-if="requestForm.wallet_id && !auth.hasWalletKeys(requestForm.wallet_id)">
+            <router-link :to="{ name: 'wallets', query: { recover: requestForm.wallet_id } }" class="btn btn-warn btn-sm">🔑 Recover Keys</router-link>
           </div>
 
           <button class="btn btn-primary"

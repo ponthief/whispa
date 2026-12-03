@@ -1074,9 +1074,8 @@ function expiresIn(r) {
               </option>
             </select>
           </div>
-          <div v-if="selectedWallet && !hasKeys" class="alert alert-warn tg-note">
-            ⚠ This browser does not hold this wallet’s keys, so it cannot derive
-            an output or sign an input. Unlock the wallet on the Send page first.
+          <div v-if="selectedWallet && !hasKeys" class="tg-note">
+            <router-link :to="{ name: 'wallets', query: { recover: selectedWallet } }" class="btn btn-warn btn-sm">🔑 Recover Keys</router-link>
           </div>
         </div>
       </div>
@@ -1190,9 +1189,8 @@ function expiresIn(r) {
         </button>
       </div>
       <div v-if="boardError" class="alert alert-warn">{{ boardError }}</div>
-      <div v-if="selectedWallet && !hasKeys" class="alert alert-warn tg-note">
-        ⚠ This browser does not hold this wallet’s keys, so it cannot accept a
-        proposal or sign a round. Unlock the wallet on the Send page first.
+      <div v-if="selectedWallet && !hasKeys" class="tg-note">
+        <router-link :to="{ name: 'wallets', query: { recover: selectedWallet } }" class="btn btn-warn btn-sm">🔑 Recover Keys</router-link>
       </div>
 
       <div class="card">

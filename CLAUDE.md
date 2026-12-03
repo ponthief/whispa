@@ -1081,6 +1081,14 @@ a synthetic `beforeinstallprompt` (popup, Install calls `prompt()`, dismissal re
 signet shows none, iOS user agent shows the instructions); **not seen on a real phone**, where the event only fires
 once the browser's own install criteria are met. `check:pwa` pins the swap gate and the popup's rules.
 
+**Missing keys is one button, not a sentence (2026-12-03: *"in Tango screen on Pwa, remove text: This browser does
+not hold wallet keys.... same in Bitmail.. just point to recovery keys as in wallet screen"*).** The Tango screen's
+two notes (Initiate and Proposals) and BitMail's request-form note are now a single **🔑 Recover Keys** button to
+`/wallets?recover=<id>`, which opens the recovery popup for that wallet, as the Wallet screen's own button does. **Know
+what that costs:** nothing on those screens now says *why* Tango or a BitMail request is unavailable; the button is the
+whole message. Not touched: the errors Tango throws if an action is attempted anyway (*"This browser does not hold this
+wallet's keys."*), the Send/Scan/Coins/Activity banners, and BitMail's handler error, none of which were named.
+
 ## BitMail is published only through the approval queue (2026-12-01)
 
 An admin was pinged *"New BitMail request"*, found no request row and no log line of it, and found

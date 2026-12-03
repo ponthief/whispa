@@ -1050,10 +1050,9 @@ Safari's seven-day clearing of a site's storage not applying to a home-screen we
 because the browser vault holds keys. An installed iOS web app has **its own storage**, separate from
 Safari's, so a wallet unlocked in the browser is not there after installing and is restored from a
 backup file. **Not built:** web push (needs a subscription table and sender in siLNt, and iOS only
-delivers it to an installed app; texts must still carry no amounts) and any offline mode. **Not
-checked:** whether the deployed Caddy answers `.webmanifest` as `application/manifest+json`; browsers
-parse it either way, so it is not a blocker, but `header /manifest.webmanifest Content-Type
-application/manifest+json` is the line if an install prompt ever refuses to appear. The CSP needs no
+delivers it to an installed app; texts must still carry no amounts) and any offline mode. **Caddy:** the
+mainnet site block gets three `header` lines (manifest Content-Type and no-cache, icons one day),
+written out in `CADDY-notes.md` ("The installable web app"); untested against a running Caddy. The CSP needs no
 change (`manifest-src` falls back to `default-src 'self'`, and the icons are same-origin). **Not seen
 on a device.** Web mainnet is still closed to the outside (onboarding is the phone app), so this
 reaches existing users only.

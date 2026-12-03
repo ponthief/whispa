@@ -194,6 +194,57 @@ registration endpoint specifically.
 If a custom Caddy build is unwelcome, Cloudflare in front gives the same thing
 plus bot scoring and ASN rules, and the Turnstile account already exists.
 
+## The installable web app (mainnet only)
+
+The mainnet web build emits `manifest.webmanifest` and three icons under `/pwa/`
+(see "The mainnet web app is installable" in CLAUDE.md). Caddy's `file_server`
+already serves all of it; the only lines worth adding are in the **mainnet** site
+block (`whispawallet.com`), inside the final `handle { ... }` that serves
+`/var/www/whispawallet`. **Not** in the signet, regtest or admin blocks: those
+builds contain no manifest, and `npm run check:pwa` is what keeps it so.
+
+```
+	handle {
+		root * /var/www/whispawallet
+		header /index.html Cache-Control "no-store, no-cache, must-revalidate"
+
+		# Installable web app. The manifest is revalidated so an edit reaches
+		# installed copies; the icons are not content-hashed, so a day, not a year.
+		header /manifest.webmanifest Content-Type "application/manifest+json"
+		header /manifest.webmanifest Cache-Control "no-cache"
+		header /pwa/* Cache-Control "public, max-age=86400"
+
+		try_files {path} /index.html
+		file_server
+	}
+```
+
+The Content-Type line is belt and braces (browsers parse the manifest either way,
+and Go's MIME table may or may not know `.webmanifest`). **There is no service
+worker**, so nothing here needs `worker-src` or a cache header for one.
+
+Check after deploying, from outside:
+
+```bash
+curl -sI https://whispawallet.com/manifest.webmanifest   # 200, application/manifest+json
+curl -sI https://whispawallet.com/pwa/icon-512.png       # 200, image/png
+curl -s  https://whispawallet.com/ | grep -o 'rel="manifest"[^>]*'
+```
+
+Not tested against a running Caddy from here; the `header <path> Content-Type`
+pattern is the one the `fdroid.` block already uses for `.apk`.
+
+**Noticed while reading the mainnet block, and not changed:** unlike the signet
+block it sets no `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`
+or `Referrer-Policy` header, so the page can be framed and only the `<meta>` CSP
+applies. Copying the signet header block across is **not** a straight paste: the
+mainnet build's `connect-src` names `https://lnbits.whispawallet.com` (and its
+`wss://` twin) when `VITE_LNBITS_URL` is absolute, and a header CSP of
+`connect-src 'self'` would be intersected with it and block every API call
+(`CSP-notes.md`, "the intersection is a trap"). `X-Frame-Options "DENY"`,
+`X-Content-Type-Options "nosniff"` and `Referrer-Policy "no-referrer"` are safe
+to add as they are.
+
 ## What is deliberately not here
 
 **Requiring `X-Thrilla-Client` at the proxy.** It would raise the cost of

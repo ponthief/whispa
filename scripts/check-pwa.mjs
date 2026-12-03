@@ -82,6 +82,7 @@ try {
   ok('the install popup is mainnet only', /VITE_NETWORK_LOCK[^\n]*===\s*'mainnet'/.test(ip) && /if \(!MAINNET\) return/.test(ip));
   ok('it never shows inside the installed app', /display-mode: standalone/.test(ip) && /!standalone\(\)/.test(ip));
   ok('?install shows it even after a dismissal', /has\('install'\)/.test(ip) && /forced \|\| !recentlyDismissed\(\)/.test(ip));
+  ok('it is a small bar, not a modal', /class="install-bar"/.test(ip) && !/modal-overlay/.test(ip));
   ok('App.vue mounts it', /<InstallPrompt \/>/.test(app));
 } finally {
   for (const d of dirs) rmSync(d, { recursive: true, force: true });

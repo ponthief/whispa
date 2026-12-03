@@ -9,6 +9,10 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 // app.whispawallet.com. The download page therefore links here with
 // `?install`, which shows this popup even if it was dismissed before.
 //
+// A SMALL BAR, not a dialog (2026-12-03: "pop up for installing pwa on desktop is
+// horrible!! just a simple prompt as most of other apps do it.. no need to
+// explain"). The first version was a blurred modal with a sentence.
+//
 // Two paths, because the browsers differ:
 //  - Chromium (Android, desktop): `beforeinstallprompt` hands us an event whose
 //    prompt() opens the browser's own install dialog.
@@ -88,21 +92,32 @@ async function install() {
 </script>
 
 <template>
-  <div v-if="open" class="modal-overlay" @click.self="notNow">
-    <div class="card modal" role="dialog" aria-label="Install WhiSPa">
-      <div class="card-header">
-        <h2>Install WhiSPa</h2>
-        <button class="btn btn-ghost btn-sm btn-icon" type="button" aria-label="Close" @click="notNow">✕</button>
-      </div>
-      <div class="card-body" style="display:flex;flex-direction:column;gap:18px">
-        <p v-if="deferred" class="text-dim" style="margin:0">Add WhiSPa to your device and open it like an app.</p>
-        <p v-else class="text-dim" style="margin:0">Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</p>
-        <div class="flex gap-2" style="justify-content:flex-end">
-          <button class="btn btn-ghost" type="button" @click="notNow">Not now</button>
-          <button v-if="deferred" class="btn btn-primary" type="button" @click="install">Install</button>
-          <button v-else class="btn btn-primary" type="button" @click="notNow">Got it</button>
-        </div>
-      </div>
+  <div v-if="open" class="install-bar" role="dialog" aria-label="Install WhiSPa">
+    <img class="install-icon" src="/icon.png" alt="" />
+    <div class="install-text">
+      <b>Install WhiSPa</b>
+      <span v-if="!deferred">Share → Add to Home Screen</span>
     </div>
+    <button v-if="deferred" class="btn btn-primary btn-sm" type="button" @click="install">Install</button>
+    <button class="btn btn-ghost btn-sm btn-icon" type="button" aria-label="Close" @click="notNow">✕</button>
   </div>
 </template>
+
+<style scoped>
+/* A small bar, the way most apps ask: bottom of the screen, one line, one
+   button. No overlay, no explanation. */
+.install-bar {
+  position: fixed; z-index: 100;
+  left: 50%; transform: translateX(-50%);
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 12px;
+  width: max-content; max-width: calc(100vw - 32px);
+  padding: 10px 12px 10px 14px;
+  background: var(--surface-2); border: 1px solid var(--border-hi);
+  border-radius: var(--radius-lg); box-shadow: 0 8px 28px rgba(0,0,0,.5);
+}
+.install-icon { width: 32px; height: 32px; border-radius: 8px; flex: none; }
+.install-text { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.install-text b { color: var(--text); font-weight: 600; }
+.install-text span { color: var(--text-dim); font-size: .8rem; }
+</style>

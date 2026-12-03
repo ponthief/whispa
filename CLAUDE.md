@@ -1089,6 +1089,18 @@ what that costs:** nothing on those screens now says *why* Tango or a BitMail re
 whole message. Not touched: the errors Tango throws if an action is attempted anyway (*"This browser does not hold this
 wallet's keys."*), the Send/Scan/Coins/Activity banners, and BitMail's handler error, none of which were named.
 
+**The install popup is a small bar, and the page leads with it (2026-12-03: *"pop up for installing pwa on desktop is horrible!!..
+just a simple prompt as most of other apps do it.. no need to explain"*, with *"make installing pwa link more prominent on
+download.html"* and *"remove [the Google result text]"*).** `InstallPrompt.vue` is now a one-line bar at the bottom of the
+screen (icon, *Install WhiSPa*, **Install**, ✕), with no overlay and no sentence; on iOS the same bar says *Share → Add to
+Home Screen*. Behaviour is unchanged (mainnet only, never when installed, two weeks after *Not now*, `?install` forces it);
+`check:pwa` now pins that it is a bar and not a `modal-overlay`. **Know what that costs:** the bar does not say what installing
+gives. siLNt `download.html` leads with a full-width **Install the web app** strip above the APK cards (the web card
+is gone from the grid; the signet web link moved under the button; `styles.css?v=13`). The home page's title and
+`og:title` read **"WhiSPa Wallet — Self-custodial Bitcoin wallet"** where they said *"Bitcoin that doesn't announce itself"*,
+which is what Google showed for the site; search engines keep a cached title for days or weeks, so the old one will
+linger. Rendered at 1100px and 390px in Chromium; the bar was driven against the built mainnet app.
+
 ## BitMail is published only through the approval queue (2026-12-01)
 
 An admin was pinged *"New BitMail request"*, found no request row and no log line of it, and found

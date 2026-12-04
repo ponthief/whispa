@@ -947,6 +947,9 @@ watch(swapCompletedAt, () => {
                Counted in the badge above, spent from the Send page, and never
                mixed into a transaction with the wallet's own coins. -->
           <div v-show="tabFor(w.id) === 'segwit'" class="wallet-pocket">
+            <p v-if="BIP353_ENABLED" class="text-xs text-amber" style="margin:0 0 8px">
+              BitMail pays your Silent Payments address, not SegWit.
+            </p>
             <PlainAddressPanel :wallet="w" @balance="onSegwitBalance" />
           </div>
 

@@ -511,6 +511,9 @@ onBeforeUnmount(() => {
         <p class="text-dim text-sm" style="line-height:1.7">
           BitMail lets you receive Bitcoin at a memorable address that looks like an email — for example <span class="mono text-green">{{ exampleAddress() }}</span> — instead of sharing a long, hard-to-read payment code.
         </p>
+        <p class="text-amber text-sm" style="margin:8px 0 0">
+          BitMail pays your Silent Payments address, not SegWit.
+        </p>
       </div>
     </div>
     <!-- Request Username card -->
@@ -586,16 +589,14 @@ onBeforeUnmount(() => {
           <div v-if="reqError" class="alert alert-error">⚠ {{ reqError }}</div>
           <div v-if="reqSuccess" class="alert alert-success">✓ {{ reqSuccess }}</div>
 
-          <div v-if="requestForm.wallet_id && !auth.hasWalletKeys(requestForm.wallet_id)">
-            <router-link :to="{ name: 'wallets', query: { recover: requestForm.wallet_id } }" class="btn btn-warn btn-sm">🔑 Recover Keys</router-link>
-          </div>
-
-          <button class="btn btn-primary"
-                  :disabled="submittingReq || !selectedTarget() || !!(selectedTarget() && (selectedTarget().hr_address || selectedTarget().burned)) || (requestForm.wallet_id && !auth.hasWalletKeys(requestForm.wallet_id))"
-                  @click="submitRequest">
-            <span v-if="submittingReq" class="spinner"></span>
-            {{ submittingReq ? 'Submitting…' : 'Submit Request' }}
-          </button>
+          <span class="tip" :title="(requestForm.wallet_id && !auth.hasWalletKeys(requestForm.wallet_id)) ? 'Must recover keys first.' : ''">
+            <button class="btn btn-primary"
+                    :disabled="submittingReq || !selectedTarget() || !!(selectedTarget() && (selectedTarget().hr_address || selectedTarget().burned)) || (requestForm.wallet_id && !auth.hasWalletKeys(requestForm.wallet_id))"
+                    @click="submitRequest">
+              <span v-if="submittingReq" class="spinner"></span>
+              {{ submittingReq ? 'Submitting…' : 'Submit Request' }}
+            </button>
+          </span>
         </div>
       </div>
     </div>

@@ -433,3 +433,9 @@ tbody tr:hover td { background: var(--surface-2); }
 .switch.on { background: var(--orange); border-color: var(--orange); }
 .switch.on .switch-knob { transform: translateX(20px); background: #fff; }
 .switch:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+
+/* A hover hint on a button that may be disabled. Browsers do not reliably show
+   a tooltip, or fire hover, on a disabled <button>, so the hint sits on a
+   wrapper and the disabled button lets the pointer through to it. */
+.tip { display: inline-block; }
+.tip > button:disabled { pointer-events: none; }

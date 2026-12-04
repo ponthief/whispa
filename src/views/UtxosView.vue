@@ -340,10 +340,7 @@ watch(selectedWallet, () => { loadSegwit() })
     <div v-if="selectedWallet && !hasKeys" class="card" style="border:1px solid rgba(249,115,22,.5);background:rgba(249,115,22,.06);margin-bottom:20px">
       <div class="card-body" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
         <span style="font-size:20px">🔑</span>
-        <div style="flex:1;min-width:200px">
-          <strong>Wallet keys not on this device</strong>
-          <div class="text-dim text-sm" style="margin-top:2px">This wallet's spend and scan keys aren't stored here. Recover them before you can use this feature.</div>
-        </div>
+        <div style="flex:1;min-width:200px"><strong>Keys must be recovered first.</strong></div>
         <router-link :to="{ name: 'wallets', query: { recover: selectedWallet } }" class="btn btn-primary btn-sm">🔑 Recover Keys</router-link>
       </div>
     </div>

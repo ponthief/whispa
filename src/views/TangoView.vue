@@ -75,6 +75,8 @@ const coins = ref([])
 const wallet = computed(() =>
   wallets.value.find((w) => w.id === selectedWallet.value) || null,
 )
+// The one hover hint for every Tango button that needs this device's keys.
+const keysFirst = 'Must recover keys first.'
 const hasKeys = computed(
   () => !!(selectedWallet.value && auth.hasWalletKeys(selectedWallet.value)),
 )
@@ -1074,9 +1076,6 @@ function expiresIn(r) {
               </option>
             </select>
           </div>
-          <div v-if="selectedWallet && !hasKeys" class="tg-note">
-            <router-link :to="{ name: 'wallets', query: { recover: selectedWallet } }" class="btn btn-warn btn-sm">🔑 Recover Keys</router-link>
-          </div>
         </div>
       </div>
 
@@ -1164,12 +1163,14 @@ function expiresIn(r) {
             </p>
           </div>
 
-          <button class="btn btn-primary" style="margin-top:0.75rem;"
-                  :disabled="busy === 'propose' || !hasKeys || !partnerName || !denom ||
-                             !mixChosen.length || !!mixPreview?.error"
-                  @click="askPropose">
-            {{ busy === 'propose' ? 'Sending…' : (offerId ? 'Send response' : 'Send Tango proposal') }}
-          </button>
+          <span class="tip" style="margin-top:0.75rem;" :title="hasKeys ? '' : keysFirst">
+            <button class="btn btn-primary"
+                    :disabled="busy === 'propose' || !hasKeys || !partnerName || !denom ||
+                               !mixChosen.length || !!mixPreview?.error"
+                    @click="askPropose">
+              {{ busy === 'propose' ? 'Sending…' : (offerId ? 'Send response' : 'Send Tango proposal') }}
+            </button>
+          </span>
         </div>
       </div>
 
@@ -1189,9 +1190,6 @@ function expiresIn(r) {
         </button>
       </div>
       <div v-if="boardError" class="alert alert-warn">{{ boardError }}</div>
-      <div v-if="selectedWallet && !hasKeys" class="tg-note">
-        <router-link :to="{ name: 'wallets', query: { recover: selectedWallet } }" class="btn btn-warn btn-sm">🔑 Recover Keys</router-link>
-      </div>
 
       <div class="card">
         <div class="card-header">New proposal</div>
@@ -1226,13 +1224,14 @@ function expiresIn(r) {
             </p>
           </div>
           <p v-if="postBlocked" class="text-xs text-amber of-hint">{{ postBlocked }}</p>
-          <p v-else-if="!postAffordable" class="text-xs text-amber of-hint">Not enough coins.</p>
           <div class="of-actions">
-            <button class="btn btn-primary"
-                    :disabled="postingOffer || !hasKeys || !postDenom || atOfferLimit || !!postBlocked || !postAffordable"
-                    @click="postOffer">
-              {{ postingOffer ? 'Proposing…' : 'Propose' }}
-            </button>
+            <span class="tip" :title="!hasKeys ? keysFirst : (!postAffordable ? 'Insufficient funds.' : '')">
+              <button class="btn btn-primary"
+                      :disabled="postingOffer || !hasKeys || !postDenom || atOfferLimit || !!postBlocked || !postAffordable"
+                      @click="postOffer">
+                {{ postingOffer ? 'Proposing…' : 'Propose' }}
+              </button>
+            </span>
           </div>
           <p v-if="atOfferLimit" class="text-dim text-xs of-hint" style="text-align:center">
             {{ boardData.max_open }} proposals are up. Withdraw one to make another.
@@ -1281,9 +1280,11 @@ function expiresIn(r) {
             <span v-else-if="board.offerState(o) === 'busy'" class="text-xs text-dim of-state">
               Busy
             </span>
-            <button v-else class="btn btn-primary btn-sm"
-                    :disabled="!hasKeys || !board.canTake(o) || !!takingOffer || !!takeBlocked"
-                    @click="takeOffer(o)">Take</button>
+            <span v-else class="tip" :title="hasKeys ? '' : keysFirst">
+              <button class="btn btn-primary btn-sm"
+                      :disabled="!hasKeys || !board.canTake(o) || !!takingOffer || !!takeBlocked"
+                      @click="takeOffer(o)">Take</button>
+            </span>
           </div>
         </div>
       </div>
@@ -1432,14 +1433,16 @@ function expiresIn(r) {
                 </div>
               </div>
               <div style="display:flex; gap:0.5rem;">
-                <button v-if="r.status === 'PROPOSED' && matchFor !== r.id"
-                        class="btn btn-sm btn-primary" :disabled="!hasKeys || !!matchFor"
-                        @click="startMatch(r)">Match</button>
-                <button v-else-if="r.status !== 'PROPOSED'"
-                        class="btn btn-sm btn-primary"
-                        :disabled="busy === r.id || !hasKeys" @click="askSign(r)">
-                  {{ busy === r.id ? 'Working…' : signLabel(r) }}
-                </button>
+                <span v-if="r.status === 'PROPOSED' && matchFor !== r.id" class="tip" :title="hasKeys ? '' : keysFirst">
+                  <button class="btn btn-sm btn-primary" :disabled="!hasKeys || !!matchFor"
+                          @click="startMatch(r)">Match</button>
+                </span>
+                <span v-else-if="r.status !== 'PROPOSED'" class="tip" :title="hasKeys ? '' : keysFirst">
+                  <button class="btn btn-sm btn-primary"
+                          :disabled="busy === r.id || !hasKeys" @click="askSign(r)">
+                    {{ busy === r.id ? 'Working…' : signLabel(r) }}
+                  </button>
+                </span>
                 <button class="btn btn-ghost btn-sm" :disabled="busy === r.id"
                         @click="cancel(r)">Cancel</button>
               </div>

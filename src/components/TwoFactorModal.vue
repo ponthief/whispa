@@ -222,7 +222,7 @@ function close() { emit('close') }
   <div v-if="show" class="modal-overlay" @click.self="close">
     <div class="card modal">
       <div class="card-header">
-        <h3>Two-Factor</h3>
+        <h3>Two Factor Authentication</h3>
         <button class="btn btn-ghost btn-sm" @click="close">✕</button>
       </div>
 
@@ -245,7 +245,7 @@ function close() { emit('close') }
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn btn-primary" :disabled="!!busy" @click="confirm">
-              {{ busy === 'confirm' ? 'Working…' : 'Turn on' }}
+              {{ busy === 'confirm' ? 'Working…' : 'Turn On' }}
             </button>
             <!-- The only route to a fresh secret, for somebody who no longer
                  has the app at all. -->
@@ -277,7 +277,7 @@ function close() { emit('close') }
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn btn-primary" :disabled="!!busy" @click="confirm">
-              {{ busy === 'confirm' ? 'Working…' : 'Turn on' }}
+              {{ busy === 'confirm' ? 'Working…' : 'Turn On' }}
             </button>
             <!-- THE WAY BACK, only when there is an app to go back to. -->
             <button v-if="hasApp" class="btn btn-ghost" :disabled="!!busy"
@@ -301,7 +301,7 @@ function close() { emit('close') }
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn btn-warn" :disabled="!!busy" @click="disable">
-              {{ busy === 'disable' ? 'Working…' : 'Turn off' }}
+              {{ busy === 'disable' ? 'Working…' : 'Turn Off' }}
             </button>
             <button v-if="status && status.email_available" class="btn btn-ghost"
                     :disabled="!!busy" @click="emailCode">

@@ -33,7 +33,7 @@ onMounted(loadTwofa)
        is therefore inside the wrapper, beside the card. -->
   <div>
     <div class="card">
-      <div class="card-header"><h2>Two-Factor</h2></div>
+      <div class="card-header"><h2>Two Factor Authentication</h2></div>
       <div class="card-body">
         <!-- No paragraph: the heading names it and the dialog is one switch
              (2026-11-10, "drop text ... can you just have a toggle"). The
@@ -44,7 +44,7 @@ onMounted(loadTwofa)
              server says; pressing it opens the dialog for the direction it
              would move, because both directions need a code. -->
         <div class="switch-row">
-          <span>Require a code to sign in</span>
+          <span>{{ twofaOn ? 'Turn Off' : 'Turn On' }}</span>
           <button type="button" class="switch" role="switch"
                   :aria-checked="twofaOn" :class="{ on: twofaOn }"
                   aria-label="Two-factor authentication"

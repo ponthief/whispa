@@ -1130,6 +1130,23 @@ both faults (not looked at). Also seen on the live host: Cloudflare injects its 
 console error and nothing else. Live checks that passed: manifest and icon served, same-origin API proxy answers, no swaps and the
 install code in the bundle, marketing pages and `robots.txt`/`sitemap.xml` current, the CSP and frame headers present.
 
+**Missing keys is a hover hint, not a link (2026-12-04, the web app: *"remove recover keys in Bitmail and Tango. just have a warning over
+Submit button when hover.. very short: Must recover keys first"*, and a list).** This **reverses the Recover Keys buttons added the day
+before** on Tango and BitMail. Now: Tango's *Send Tango proposal / Send response*, *Propose*, *Take*, *Match* and *Approve/Complete*, and
+BitMail's *Submit Request*, say **"Must recover keys first."** on hover when the keys are missing (`.tip`, a wrapper in `style.css`:
+a disabled `<button>` does not reliably show a tooltip, so the hint sits on the span and the disabled button lets the pointer through;
+checked in Chromium with `elementFromPoint`, not seen in a real tooltip). **Propose** drops the visible *"Not enough coins."* line
+(*"misleading if there are no keys"*) and says **"Insufficient funds."** on hover, only once keys are present. The banner on **Send,
+Receive Payments and Coins** is now one line, **"Keys must be recovered first."**, with its Recover Keys button; the
+*"spend and scan keys"* wording is gone from the web (a regular user does not know what they are). **Transactions' banner is gone
+entirely**: that page is read-only and needs no keys. **Know what that costs:** a hover is invisible on a touch screen, so on a phone
+(and an installed PWA on one) the Tango and BitMail buttons are dead with no explanation; the Wallet screen's own Recover Keys button
+is then the only route. Not changed: the phone app, and the handler errors that name Recover Keys if an action is attempted anyway.
+**Two Factor Authentication** is the card and dialog title on Account (admin nav keeps *Two-Factor*), and the switch's label reads
+**Turn On / Turn Off** for the direction the next press takes, with *Turn On / Turn Off* capitalised on the dialog buttons too (that
+reading of *"change to Turn On/Off"* is an inference). **BitMail is for Silent Payments:** the BitMail page's intro and the wallet
+card's SegWit tab (when BitMail is enabled) both say **"BitMail pays your Silent Payments address, not SegWit."**
+
 ## BitMail is published only through the approval queue (2026-12-01)
 
 An admin was pinged *"New BitMail request"*, found no request row and no log line of it, and found

@@ -1147,6 +1147,20 @@ is then the only route. Not changed: the phone app, and the handler errors that 
 reading of *"change to Turn On/Off"* is an inference). **BitMail is for Silent Payments:** the BitMail page's intro and the wallet
 card's SegWit tab (when BitMail is enabled) both say **"BitMail pays your Silent Payments address, not SegWit."**
 
+**SegWit says nothing without the keys, and Coins freezes nothing without them (2026-12-04, the web app: *"text on segwit: This wallet predates
+Segwit address.. recover keys will also recover segwit.. should drop the text as there are no wallets without segwit.. no need for Recover keys
+message on Coins page.. just do not allow freeze/unfreeze.. are segwit coins shown on Coins page when keys are not recovered?"*).**
+`PlainAddressPanel.vue` renders **nothing** while the SegWit key is absent: the *"This wallet predates SegWit addresses… Set up"* block is
+gone from the template. It had been shown on any wallet whose keys were not on the device, where it told the reader something false. **Know
+what that costs:** that block was also the only way to give a wallet that HAS its scan and spend keys but no SegWit key (an older wallet)
+its SegWit key without the seed-phrase recovery, and with Recover Keys hidden once the other keys exist, such a wallet now has no route to
+SegWit at all. The user's position is that no such wallet exists; `runSetup` and its state are still in the script, unreachable, and are the
+thing to restore if one turns up. The Coins page lost its keys banner, and **Freeze/Unfreeze are disabled** without the keys, with the same
+hover hint (*"Must recover keys first."*), though the server flag needs no key; that is a product choice, not a technical limit. **Answer to
+the question:** SegWit coins are **not** shown on Coins without the keys. They are found by a chain walk from the SegWit key held in the
+local vault (`loadSegwit`, `keys.sweepAccount`), so with no key there is no walk, and the page shows only the server's Silent Payments coins:
+the **Spendable/total figures then leave SegWit out**, and nothing on the page says so.
+
 ## BitMail is published only through the approval queue (2026-12-01)
 
 An admin was pinged *"New BitMail request"*, found no request row and no log line of it, and found

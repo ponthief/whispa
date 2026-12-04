@@ -284,7 +284,13 @@ async function runSetup() {
 </script>
 
 <template>
-  <div class="plain-panel">
+  <!-- NOTHING WITHOUT THE KEYS (2026-12-04: "recover keys will also recover
+       segwit.. should drop the text as there are no wallets without segwit").
+       This used to offer "This wallet predates SegWit addresses… Set up" when
+       the SegWit key was missing, which on a wallet whose keys simply are not
+       on this device told somebody the wrong thing. The key arrives with the
+       others through Recover Keys, so until then there is nothing to show. -->
+  <div v-if="accountXprv" class="plain-panel">
     <button v-if="!open" class="collapsed" @click="open = true">
       <!-- NO BALANCE AND NO "held separately" HERE. This panel now sits inside
            the SegWit tab of the wallet card, which already shows this chain's
@@ -311,36 +317,7 @@ async function runSetup() {
         <button class="btn btn-ghost btn-sm" @click="open = false">Hide</button>
       </div>
 
-      <template v-if="!accountXprv">
-        <p class="text-dim text-xs" style="margin:0 0 10px;line-height:1.6">
-          This wallet predates SegWit addresses, so its key for them needs deriving
-          once. Enter your seed phrase and this browser handles them from then
-          on — you won't be asked again.
-        </p>
-        <button v-if="!setupOpen" class="btn btn-primary btn-sm" @click="setupOpen = true">
-          Set up
-        </button>
-        <form v-else @submit.prevent="runSetup" style="display:flex;flex-direction:column;gap:10px">
-          <div class="field">
-            <label>Seed phrase (12 words)</label>
-            <SeedInput v-model="mnemonic" />
-          </div>
-          <div class="field">
-            <label>Passphrase</label>
-            <input class="input" v-model="passphrase" type="password"
-                   placeholder="Leave blank if none" autocomplete="off" />
-          </div>
-          <div v-if="setupError" class="alert alert-error">⚠ {{ setupError }}</div>
-          <div class="flex gap-2">
-            <button type="button" class="btn btn-ghost btn-sm" @click="setupOpen = false">Cancel</button>
-            <button type="submit" class="btn btn-primary btn-sm" :disabled="setupBusy">
-              {{ setupBusy ? 'Setting up…' : 'Set up' }}
-            </button>
-          </div>
-        </form>
-      </template>
-
-      <template v-else-if="loading && !chain">
+      <template v-if="loading && !chain">
         <div class="text-dim text-xs">Checking…</div>
       </template>
 

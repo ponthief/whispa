@@ -337,13 +337,6 @@ watch(selectedWallet, () => { loadSegwit() })
       <button class="btn btn-ghost btn-sm" style="align-self:flex-end" :disabled="!filtered.length" @click="exportCsv">⬇ Export CSV</button>
     </div>
 
-    <div v-if="selectedWallet && !hasKeys" class="card" style="border:1px solid rgba(249,115,22,.5);background:rgba(249,115,22,.06);margin-bottom:20px">
-      <div class="card-body" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-        <span style="font-size:20px">🔑</span>
-        <div style="flex:1;min-width:200px"><strong>Keys must be recovered first.</strong></div>
-        <router-link :to="{ name: 'wallets', query: { recover: selectedWallet } }" class="btn btn-primary btn-sm">🔑 Recover Keys</router-link>
-      </div>
-    </div>
 
     <!-- Stats -->
     <div v-if="utxos.length" class="grid-3" style="margin-bottom:20px">
@@ -474,20 +467,18 @@ watch(selectedWallet, () => { loadSegwit() })
               </td>
               <td class="text-dim" style="font-size:12px">{{ fmtDate(u.timestamp) }}</td>
               <td>
-                <button
-                  v-if="u.frozen"
-                  class="btn btn-ghost btn-sm"
-                  @click="toggleFrozen(u)"
-                  title="Unfreeze (allow this coin to be auto-selected when sending)">
-                  🔓 Unfreeze
-                </button>
-                <button
-                  v-else-if="u.utxo_state === 'unspent'"
-                  class="btn btn-ghost btn-sm"
-                  @click="toggleFrozen(u)"
-                  :title="u.suspected_dust ? 'Re-freeze this suspected-dust coin' : 'Freeze (exclude this coin from auto-selection when sending)'">
-                  🔒 Freeze
-                </button>
+                <span v-if="u.frozen" class="tip"
+                      :title="hasKeys ? 'Unfreeze (allow this coin to be auto-selected when sending)' : 'Must recover keys first.'">
+                  <button class="btn btn-ghost btn-sm" :disabled="!hasKeys" @click="toggleFrozen(u)">
+                    🔓 Unfreeze
+                  </button>
+                </span>
+                <span v-else-if="u.utxo_state === 'unspent'" class="tip"
+                      :title="!hasKeys ? 'Must recover keys first.' : (u.suspected_dust ? 'Re-freeze this suspected-dust coin' : 'Freeze (exclude this coin from auto-selection when sending)')">
+                  <button class="btn btn-ghost btn-sm" :disabled="!hasKeys" @click="toggleFrozen(u)">
+                    🔒 Freeze
+                  </button>
+                </span>
                 <button
                   v-if="u.utxo_state === 'unconfirmed_spent'"
                   class="btn btn-ghost btn-sm"

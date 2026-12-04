@@ -61,6 +61,19 @@ whispawallet.com {
 	# refusals below cannot be reordered behind the proxy by Caddy's own
 	# directive ordering. Do not swap these for bare `respond` directives.
 
+	# ── LNbits core API: allow-list (added 2026-12-04) ──────────────────
+	# Both clients call exactly three core paths under /api/. Everything else
+	# is closed, including POST /api/v1/account, which creates an anonymous
+	# account AND its wallet for anyone who asks. The matchers below it are
+	# kept as they were; this one makes them belt and braces.
+	@core_api_closed {
+		path /api/*
+		not path /api/v1/auth /api/v1/auth/ /api/v1/auth/reset /api/v1/auth/reset/ /api/v1/wallets /api/v1/wallets/
+	}
+	handle @core_api_closed {
+		respond 404
+	}
+
 	# ── LNbits core auth: allow-list ────────────────────────────────────
 	@core_auth_closed {
 		path /api/v1/auth/*
@@ -233,10 +246,18 @@ app.whispawallet.com {
 		X-Frame-Options "DENY"
 		Permissions-Policy "geolocation=(), microphone=(), camera=(self), payment=()"
 	}
-	handle /api/* {
+	# The three core paths the web app calls, and nothing else under /api/.
+	# This host used to proxy every /api/* path (corrected 2026-12-04, see below).
+	@core_api_open {
+		path /api/v1/auth /api/v1/auth/ /api/v1/auth/reset /api/v1/auth/reset/ /api/v1/wallets /api/v1/wallets/
+	}
+	handle @core_api_open {
 		reverse_proxy localhost:5000 {
 			header_up Host lnbits.whispawallet.com
 		}
+	}
+	handle /api/* {
+		respond 404
 	}
 	handle /siLNt/* {
 		reverse_proxy localhost:5000 {
@@ -309,6 +330,77 @@ behind something first.
 `Referrer-Policy` header. It is a static marketing site, so that matters less;
 the three that are safe to add as they are are `X-Frame-Options "DENY"`,
 `X-Content-Type-Options "nosniff"` and `Referrer-Policy "no-referrer"`.
+
+## Anonymous accounts through `POST /api/v1/account` (2026-12-04)
+
+Reported: three more junk LNbits accounts, and fail2ban banned nothing. The log
+showed one address, in bursts, probing with `?usr=<32 hex>` on core paths
+(`/admin/api/v1/settings`, `/api/v1/payments/all/paginated`,
+`/api/v1/extension/all`, `/api/v1/wallets`, ...), nearly all answered 401, one
+`POST /api/v1/wallets` answered 405 and one `GET /api/v1/lnurl/wallet/<id>/cb`
+answered 200.
+
+**Why the id only appears in the probes.** `usr` is an account id, and it is in
+no request until the attacker has an account. So the account is made by a
+request that carries no id, and the id comes back in the response. LNbits has
+exactly one such door that the allow-list above did not name:
+**`POST /api/v1/account`** (core's "create account", which makes the account and
+a wallet). It is not under `/api/v1/auth/`, so `@core_auth_closed` never touched
+it, and `@core_admin`'s `/account*` is the HTML page, not `/api/v1/account`.
+**This is inferred from the shape of the log and from LNbits, not read off the
+instance**: the creation request is the line the grep by id could not show.
+Confirm with
+`grep 'POST /api/v1/account' lnbits.log`, or, for the three ids, the lines from
+the same address in the minute before each one first appears:
+`grep 147.90.107.106 lnbits.log | grep -v ' 401$'`.
+
+**Mine to own: the app host.** The `app.whispawallet.com` block written on
+2026-12-03 proxied **every** `/api/*` path to LNbits, with none of the closures
+the `whispawallet.com` block has. If the probes came through that host (or the
+`lnbits.` one, which this repo has no block for), account creation was open
+there from the day it went live. Both blocks above now allow exactly
+`/api/v1/auth`, `/api/v1/auth/reset` and `/api/v1/wallets` and answer 404 to the
+rest of `/api/`; run against Caddy 2.8.4 with a stub upstream, `POST
+/api/v1/account` (also with a query, upper case, a doubled slash, a trailing
+slash), `/api/v1/payments/all/paginated`, `/api/v1/extension/all`,
+`/api/v1/lnurl/...`, `/api/v1/auth/register` and `/api/v1/auth/usr` are 404 on
+both, and the three allowed paths, the `reset` trailing-slash form and
+`/siLNt/...` still reach the upstream.
+
+**Not in this repo, and the same exposure:** the signet web host's block and
+whatever block serves `lnbits.whispawallet.com`. Anything that proxies `/api/` to
+LNbits needs the same three-path allow-list. That includes the host the mobile
+app talks to, so check the three paths above still answer 2xx/4xx-not-404
+afterwards with the curl lines in "Check it before and after".
+
+**Closing the door does not remove the accounts.** The three accounts exist
+(no email, each with a wallet). `usr`-only login is the thing that makes them
+usable, and the proxy block above shuts `/api/v1/auth/usr`; deleting them is an
+LNbits admin job (Users page) and was not done from here.
+
+**What such an account can do is more than the 2026-11-04 junk accounts could**,
+and the first draft of this note said the opposite. Those had no wallet and so no
+key. `POST /api/v1/account` makes a wallet, so its owner holds an invoice key,
+which is all `require_invoice_key` asks for; and `require_trusted_device` returns
+straight after that check unless the request carries `X-Thrilla-Client: 1`
+(`device_auth._is_thrilla_request`, a filter and not a boundary, as the top of this
+file says). So a script that leaves the header off passes the device and
+two-factor gates **as itself** and can call the extension's endpoints for its own
+account: create its one siLNt wallet per network, scan, and so on. It cannot
+reach anyone else's wallet (every route resolves ids through `_get_owned_wallet`),
+and no money is theirs to move; the cost is load against the oracle and the
+queues. **Not changed**: requiring the header, or the device gate, for
+everything is the product decision recorded under "What is deliberately not
+here", and it would not stop a script that sends the header anyway. What stops
+this class is that the door is shut.
+
+**Why fail2ban banned nothing:** its filter matched dotfiles, GraphQL, PHP and
+so on, answered 400-405. A 401 for a core path is none of those. It now also
+matches `usr=<32 hex>` in a URL answered 400-405 (no client sends one: both
+clients use a bearer token) and `POST /api/v1/account` at any status. See
+`siLNt/deploy/fail2ban/README.md`. **The second only fires for a request that
+reaches LNbits**, so once Caddy answers it 404 it is in Caddy's access log and
+not LNbits'; that is the intended order, close first and ban second.
 
 ## What is deliberately not here
 

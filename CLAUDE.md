@@ -4384,6 +4384,34 @@ deletions (`scanignore`), JDK 21 / AGP / Kotlin, `ndk:` and the strip, a literal
 tool before it was fixed**, and each earlier claim that a recipe was fine was wrong exactly
 where the check used something other than the tool the pipeline uses.
 
+## Core account creation was open on the app host (2026-12-04)
+
+Reported with log lines: three more junk LNbits accounts, one address probing with
+`?usr=<id>` on core paths, fail2ban silent. **Read the full account in
+`CADDY-notes.md`, "Anonymous accounts through `POST /api/v1/account`"**; what has to
+stay here is the shape of it.
+
+- **The door is inferred, not seen.** An account id appears in no request before
+  the account exists, so the creating request carries none; LNbits' one such door
+  that the `/api/v1/auth` allow-list did not name is `POST /api/v1/account`
+  (creates the account **and a wallet**). Confirm in `lnbits.log`.
+- **The `app.whispawallet.com` block I wrote on 2026-12-03 proxied every `/api/*`
+  path**, with none of the main host's closures. Both blocks now allow exactly the
+  three core paths the clients call (`/api/v1/auth`, `/api/v1/auth/reset`,
+  `/api/v1/wallets`) and answer 404 to the rest of `/api/`, run against Caddy 2.8.4.
+  **Not in this repo and the same exposure:** the signet host's block and the
+  `lnbits.` host's. **Nothing is closed until those are deployed.**
+- **A wallet-holding junk account is not harmless the way the 2026-11-04 ones
+  were.** It has an invoice key, and `require_trusted_device` returns after that
+  unless `X-Thrilla-Client: 1` is sent, so it passes the device and two-factor
+  gates as itself and can create its one siLNt wallet and scan. It cannot reach
+  another account's wallet. Not changed (the header gate is a recorded product
+  decision); the three existing accounts still need deleting in LNbits' admin.
+- **fail2ban** gained two patterns (`usr=<32 hex>` refused; `POST /api/v1/account`
+  at any status), with the instance's own lines as test samples
+  (`tests/test_fail2ban_filter.py`). It never banned because a 401 on a core path
+  matched none of the scanner-path patterns. **Not run against a real fail2ban.**
+
 ## The Bitcoin sign is drawn, and BitMail starts with it
 
 Asked for 2026-11-15 (*"in web app there is not a single page with Bitcoin

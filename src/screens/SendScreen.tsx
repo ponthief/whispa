@@ -184,6 +184,12 @@ export default function SendScreen() {
 
   const [recipient, setRecipient] = useState('');
   const [amount, setAmount] = useState('');
+  // SWEEP: every spendable coin on this side to the one recipient, the amount
+  // being what the fee leaves. While it is on the amount FOLLOWS that figure (it
+  // moves with the fee tier and the recipient's address type), and any hand edit
+  // of the amount or the selection turns it off. Mirrors the web's SendView.
+  const [sweeping, setSweeping] = useState(false);
+  const [sweepNote, setSweepNote] = useState('');
   // A note to yourself, kept on this device (stores/txMemoStore.ts).
   const [memo, setMemo] = useState('');
 
@@ -471,6 +477,7 @@ export default function SendScreen() {
     [segwitLabels, wallet?.id],
   );
   const toggleSegwit = useCallback((index: number) => {
+    setSweeping(false);
     setSelected((prev) => {
       const next = new Set(prev);
       const k = segwitKey(index);
@@ -481,6 +488,7 @@ export default function SendScreen() {
   }, []);
 
   const toggleUtxo = useCallback((u: api.Utxo) => {
+    setSweeping(false);
     setSelected((prev) => {
       const next = new Set(prev);
       const k = utxoKey(u);
@@ -568,6 +576,8 @@ export default function SendScreen() {
   useEffect(() => {
     setSelected(new Set());
     setAmount('');
+    setSweeping(false);
+    setSweepNote('');
   }, [source]);
 
   const selectedUtxos = useMemo(
@@ -624,6 +634,46 @@ export default function SendScreen() {
   // selection rather than the amount matters: there is nothing to retype.
   const selectionTooSmall =
     selectedInputCount > 0 && feeRate > 0 && maxSendable < DUST_SATS;
+
+  // Sweep: select every coin on this side and let the amount follow the fee.
+  // `utxos` and `segwitTotals` are the lists the screen already shows, which leave
+  // out frozen, held-by-Tango and unconfirmed coins. The two sides cannot share a
+  // transaction, so this empties ONE of them; the other is a second sweep from the
+  // chain picker, to the same address.
+  //
+  // KNOW THE COST: `maxSendable` prices the fee as though a change output existed,
+  // and a sweep has none, so it pays about one output's vbytes more than strictly
+  // needed (43 vB Silent Payments, 31 SegWit, times the fee rate). Exact pricing
+  // would need a changeless mode in both signers, the server twin and the vectors.
+  const sweepAll = useCallback(() => {
+    setSweepNote('');
+    const keys = isSegwit
+      ? segwitTotals.map((t) => segwitKey(t.index))
+      : utxos.map(utxoKey);
+    if (!keys.length) {
+      setSweepNote('Nothing to sweep.');
+      return;
+    }
+    if (!recipient.trim()) {
+      setSweepNote('Enter the address to sweep to first.');
+      return;
+    }
+    setSelected(new Set(keys));
+    setSweeping(true);
+  }, [isSegwit, segwitTotals, utxos, recipient]);
+  useEffect(() => {
+    if (!sweeping) return;
+    if (estFee <= 0) {
+      setSweepNote('Choose a fee first.');
+      setAmount('');
+    } else if (maxSendable < DUST_SATS) {
+      setSweepNote('Too small to sweep at this fee.');
+      setAmount('');
+    } else {
+      setSweepNote('');
+      setAmount(String(maxSendable));
+    }
+  }, [sweeping, maxSendable, estFee]);
 
   // How far this wallet has been scanned vs. the chain tip. last_scan_height is
   // progress, last_height the birth height (static) — a wallet born at the tip
@@ -1180,6 +1230,8 @@ export default function SendScreen() {
     setTxid('');
     setRecipient('');
     setAmount('');
+    setSweeping(false);
+    setSweepNote('');
     setMemo('');
     setSelected(new Set());
     setBitmailWarning('');
@@ -1514,7 +1566,10 @@ export default function SendScreen() {
             <TextInput
               style={[styles.input, styles.amountInput]}
               value={amount}
-              onChangeText={(t) => setAmount(t.replace(/[^0-9]/g, ''))}
+              onChangeText={(t) => {
+                setSweeping(false);
+                setAmount(t.replace(/[^0-9]/g, ''));
+              }}
               keyboardType="number-pad"
               placeholder="0"
               placeholderTextColor={colors.faint}
@@ -1530,9 +1585,27 @@ export default function SendScreen() {
           <AmountSlider
             value={amountSats}
             max={sliderTop(spendableTotal)}
-            onChange={(sats) => setAmount(sats ? String(sats) : '')}
+            onChange={(sats) => {
+              setSweeping(false);
+              setAmount(sats ? String(sats) : '');
+            }}
             format={(sats) => `${groupThousands(sats)} sats`}
           />
+          {/* Sweep: every spendable coin on this side, minus the fee, to the address
+              above. Not the slider's job: the slider sets an amount and nothing else
+              (check:slider), and this is the control that picks coins. */}
+          <View style={styles.sweepRow}>
+            <TouchableOpacity
+              style={styles.sweepBtn}
+              disabled={!spendableTotal}
+              onPress={sweepAll}
+              accessibilityRole="button"
+              accessibilityLabel="Sweep all"
+            >
+              <Text style={styles.sweepBtnText}>Sweep all</Text>
+            </TouchableOpacity>
+            {sweepNote ? <Text style={styles.sweepNote}>{sweepNote}</Text> : null}
+          </View>
 
           {/* A note to yourself: on this device and in your backup, not in the
               transaction, and the recipient never sees it. */}
@@ -1945,6 +2018,16 @@ const styles = StyleSheet.create({
   contactLabelInput: { flex: 1 },
   contactMsg: { fontSize: 13, color: colors.muted, marginTop: 8 },
   memoHint: { fontSize: 12, color: colors.faint, marginTop: 4 },
+  sweepRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8, flexWrap: 'wrap' },
+  sweepBtn: {
+    borderWidth: 1,
+    borderColor: PRIMARY,
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  sweepBtnText: { color: PRIMARY, fontWeight: '600', fontSize: 13 },
+  sweepNote: { fontSize: 12, color: colors.muted, flexShrink: 1 },
   // The "Save contact" button beside the contact-label input: taller than actionBtn so
   // it lines up with the input's height.
   inlineSaveBtn: {

@@ -164,5 +164,64 @@ console.log('the Send page builds several transactions at once, and a coin is in
     /saveable && !alreadySaved \? \(\s*<View style=\{styles\.saveContactRow\}/.test(ss));
 }
 
-console.log(failed ? `\n${failed} check(s) failed` : '\nall checks passed — Send resolves a BitMail on both sides, keeps a draft, builds several transactions in tabs, and a Tango request shows from anywhere');
+// SWEEP, and the dust field that took a negative (2026-12-05).
+//
+// Sweep selects every spendable coin on the active side and sets the amount to
+// what the fee leaves, then FOLLOWS that figure as the fee or recipient changes
+// until the person edits the amount or the selection. Four ways it goes wrong
+// without anything failing: it picks from a list that includes frozen or
+// held coins; it keeps following after a hand edit; the checkbox turns it off
+// from @change (v-model's own listener runs first and the browser runs
+// microtasks between listeners, so Vue re-applied the sweep for the new
+// selection and the amount moved under the person's hand - seen in Chromium);
+// and it is added to the slider, which must set an amount and nothing else.
+console.log('sweep');
+{
+  const sv = read('src/views/SendView.vue');
+  const ss = read('src/screens/SendScreen.tsx');
+  const sweepWeb = fnBody(sv, 'async function sweepAll');
+  ok('the web has a Sweep all button wired to sweepAll', /@click="sweepAll"/.test(sv) && />\s*Sweep all\s*</.test(sv));
+  ok('the web picks only from the lists the form already filters (not frozen, held or reserved)',
+    /availableUtxos\.value/.test(sweepWeb) && /availableSegwit\.value/.test(sweepWeb) && !/utxos\.value\.filter/.test(sweepWeb));
+  ok('the web asks for an address before sweeping', /Enter the address to sweep to first/.test(sweepWeb));
+  ok('the web amount follows the fee while sweeping',
+    /watch\(\(\) => \(sweeping\.value \? maxSendable\.value/.test(sv) && /amount\.value = maxSendable\.value/.test(sv));
+  ok('the web turns it off on a hand edit of the amount, the slider, All, and the coin tick-box',
+    /@input="sweeping = false"/.test(sv) && /@input="sweeping = false; amount =/.test(sv) &&
+      /@click="sweeping = false; amount = sliderTop"/.test(sv) &&
+      /type="checkbox" v-model="u\.selected" @click="sweeping = false"/.test(sv));
+  ok('the coin tick-box does NOT use @change for it',
+    !/v-model="u\.selected" @change/.test(sv),
+    'v-model\'s listener runs first; Vue re-applies the sweep before @change turns it off');
+  ok('the web turns it off for a SegWit coin, a chain flip, reset and a tab switch',
+    /function toggleSegwit\(index\) \{\s*sweeping\.value = false/.test(sv) &&
+      /watch\(source, \(\) => \{\s*sweeping\.value = false/.test(sv) &&
+      /function reset\(\) \{\s*sweeping\.value = false/.test(sv) &&
+      /async function applySnap\([^)]*\) \{\s*restoringDraft = true\s*sweeping\.value = false/.test(sv));
+  const sweepPhone = fnBody(ss, 'const sweepAll = useCallback');
+  ok('the phone has a Sweep all button wired to sweepAll', /onPress=\{sweepAll\}/.test(ss) && /Sweep all/.test(ss));
+  ok('the phone picks only from the lists the screen shows',
+    /segwitTotals\.map/.test(sweepPhone) && /utxos\.map\(utxoKey\)/.test(sweepPhone));
+  ok('the phone amount follows the fee while sweeping',
+    /if \(!sweeping\) return;[\s\S]{0,500}setAmount\(String\(maxSendable\)\)/.test(ss));
+  ok('the phone turns it off on a coin, the amount field and the slider',
+    /toggleSegwit = useCallback\(\(index: number\) => \{\s*setSweeping\(false\)/.test(ss) &&
+      /toggleUtxo = useCallback\(\(u: api\.Utxo\) => \{\s*setSweeping\(false\)/.test(ss) &&
+      /onChangeText=\{\(t\) => \{\s*setSweeping\(false\);\s*setAmount\(t\.replace/.test(ss) &&
+      /onChange=\{\(sats\) => \{\s*setSweeping\(false\)/.test(ss));
+  ok('the slider module knows nothing about sweeping',
+    !/sweep/i.test(read('src/services/sendAmount.ts')));
+}
+
+console.log('the dust field refuses a negative');
+{
+  const dm = read('src/components/DustThresholdModal.vue');
+  ok('a negative or fractional value is refused with a message, not sent',
+    /!Number\.isInteger\(value\) \|\| value < 0/.test(dm) && /Enter a whole number, 0 or more\./.test(dm));
+  ok('the ceiling is the server\'s 10,000, as on the phone',
+    /MAX_DUST = 10000/.test(dm) && /value > MAX_DUST/.test(dm) && /Maximum is 10,000 sats\./.test(dm));
+  ok('the field stops the minus and exponent keys', /\['-', '\+', 'e', 'E', '\.'\]\.includes\(e\.key\)/.test(dm));
+}
+
+console.log(failed ? `\n${failed} check(s) failed` : '\nall checks passed — Send resolves a BitMail on both sides, keeps a draft, builds several transactions in tabs, sweeps, and a Tango request shows from anywhere');
 process.exit(failed ? 1 : 0);

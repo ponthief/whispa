@@ -4412,6 +4412,41 @@ stay here is the shape of it.
   (`tests/test_fail2ban_filter.py`). It never banned because a 401 on a core path
   matched none of the scanner-path patterns. **Not run against a real fail2ban.**
 
+## Sweep all, a SegWit empty state, and a dust field that took a negative (2026-12-05)
+
+Asked as *"No coins on Segwit chain yet text is nonsense!.. just replace it with None.. setting
+dust protection in web app allows negative values input, although doesn't save.. elaborate on
+Sweep functionality so that user can sweep all the funds to a single address.. can we build such a
+feature"*. **There was no sweep to elaborate**: `sweepAccount` in the code is the BIP-84 account key,
+and the slider's *All N* button sets the raw total, which cannot be sent (the fee is not in it).
+
+- **The SegWit list's empty state is "None"** (web `SendView`). The phone has no such line.
+- **The dust field** refused nothing: `min="0"` does not stop a typed `-5` or `1e3`, and the server reads
+  zero or below as "no override", so a negative looked like it saved. It now says *"Enter a whole number,
+  0 or more."*, *"Maximum is 10,000 sats."* (the server's ceiling, the phone's sentence) and the field
+  stops the minus, plus, `e` and `.` keys. A paste still gets through the keys and is caught by the check.
+- **Sweep all** is a button under the Send amount, **web and phone**, separate from the slider (which must
+  set an amount and nothing else, `check:slider`). It selects every coin the form already offers (so not
+  frozen, held by a Tango, unconfirmed or held by another tab), sets the amount to what the fee leaves, and
+  **the amount then follows** that figure as the fee tier or the recipient changes, until the person edits
+  the amount or the selection. It asks for an address first. **The two pockets cannot share a transaction**,
+  so a sweep empties ONE pocket; the other is a second sweep from the chain picker to the same address
+  (on the web, a second tab). It is the ordinary Build and Review after that, through the same signers.
+- **Know what it costs:** it reuses `maxSendable`, which prices the fee **as if a change output existed**,
+  and a sweep has none, so it overpays by one output's vbytes (43 vB Silent Payments, 31 SegWit, times the
+  rate; about 215 sats at 5 sat/vB on the SP side). Exact pricing means a changeless mode in `spSign`,
+  `plainSign`, the server's twin and the signing vectors; the SegWit signer already has one (`amount: null`)
+  and the web never uses it. **Not built**, because it changes the signing path for a small saving; say so if
+  the overpay is not acceptable. Nothing in the form tells the person about it. A sweep also links every
+  coin it spends on chain, which the form's existing coin-merging warnings say when they apply.
+- **Found by driving it in Chromium:** the first version turned the sweep off from `@change` on a coin's
+  tick-box, and unticking a coin moved the amount anyway. `v-model` adds its own `change` listener first and the
+  browser runs microtasks between listeners, so Vue had already re-applied the sweep for the new selection.
+  It is `@click` now (click fires before change), and `check:send` refuses `@change` there.
+- **Not verified:** the SegWit pocket's sweep (the web run used the Silent Payments list; the SegWit side is
+  the same code over `availableSegwit` but needs a chain walk this stub did not have), and the phone screen on
+  a device (typechecked, linted and pinned by `check:send`).
+
 ## The Bitcoin sign is drawn, and BitMail starts with it
 
 Asked for 2026-11-15 (*"in web app there is not a single page with Bitcoin

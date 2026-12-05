@@ -25,6 +25,10 @@ const emit = defineEmits(['close'])
 
 const auth = useAuthStore()
 
+// The server refuses more than this (views_api.py, api_update_user_prefs), and the
+// phone's Wallet settings say the same sentence.
+const MAX_DUST = 10000
+
 const prefs = ref({
   dust_threshold_sats: null,        // the user's override; null = server default
   admin_default_dust: 5000,
@@ -74,6 +78,19 @@ async function save() {
     // turn the protection off, and an empty field means the user never asked
     // for anything in particular.
     const value = draft.value === '' || draft.value === null ? null : Number(draft.value)
+    // A number input accepts a typed "-5" or "1e3" whatever `min` says, and the
+    // server quietly reads zero or below as "no override", so a negative used to
+    // look like it saved. Say so instead, with the server's own ceiling.
+    if (value !== null) {
+      if (!Number.isInteger(value) || value < 0) {
+        say('Enter a whole number, 0 or more.', 'error')
+        return
+      }
+      if (value > MAX_DUST) {
+        say('Maximum is 10,000 sats.', 'error')
+        return
+      }
+    }
     const p = await api.updateUserPrefs(auth.inkey, { dust_threshold_sats: value })
     prefs.value = p
     draft.value = p.dust_threshold_sats
@@ -111,7 +128,8 @@ async function useDefault() {
         <template v-else>
           <div class="field">
             <label>Your threshold (sats)</label>
-            <input class="input" type="number" min="0" v-model.number="draft"
+            <input class="input" type="number" min="0" max="10000" step="1" inputmode="numeric" v-model.number="draft"
+                   @keydown="(e) => ['-', '+', 'e', 'E', '.'].includes(e.key) && e.preventDefault()"
                    :placeholder="`${prefs.admin_default_dust || 5000} (default)`" />
             <span class="text-dim text-xs">
               In force:

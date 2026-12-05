@@ -158,6 +158,7 @@ function segwitLabelOf(address) {
 }
 
 function toggleSegwit(index) {
+  sweeping.value = false
   const i = selectedSegwit.value.indexOf(index)
   if (i >= 0) selectedSegwit.value = selectedSegwit.value.filter((x) => x !== index)
   else selectedSegwit.value = [...selectedSegwit.value, index]
@@ -195,6 +196,7 @@ async function loadSegwitChain() {
 // must NOT wipe the selection and amount it is about to set.
 let restoringDraft = false
 watch(source, () => {
+  sweeping.value = false; sweepNote.value = ''
   if (restoringDraft) return
   selectedSegwit.value = []
   utxos.value.forEach((u) => { u.selected = false })
@@ -208,6 +210,13 @@ const loadingUtxos  = ref(false)
 
 const recipient  = ref(route.query.address || '')
 const amount     = ref(route.query.amount ? Number(route.query.amount) : null)
+// SWEEP: every spendable coin in the active pocket to the one recipient, the
+// amount being whatever the fee leaves. While it is on, the amount FOLLOWS that
+// figure (it moves with the fee tier and the recipient's address type, both of
+// which change the fee), and any hand edit of the amount or the coin selection
+// turns it off, so the form never keeps a "sweep" the person has since changed.
+const sweeping  = ref(false)
+const sweepNote = ref('')
 // A note to yourself, kept on this device (stores/txmemos.js). One per tab.
 const memo       = ref('')
 
@@ -417,6 +426,50 @@ const DUST_SATS = 546
 const maxSendable = computed(() =>
   selectedTotal.value > 0 ? selectedTotal.value - estimatedFee.value : 0,
 )
+// Sweep. Selects every coin THIS pocket may spend (`availableUtxos` /
+// `availableSegwit` already leave out frozen, held-by-Tango, unconfirmed and
+// held-by-another-tab coins) and sets the amount to what the fee leaves, using
+// the same fee estimate and the same builders as any other send. The two pockets
+// cannot share a transaction, so this empties ONE of them; the other is a second
+// sweep from the chain picker, to the same address.
+//
+// KNOW THE COST: `maxSendable` prices the fee as though a change output
+// existed, and a sweep has none, so it pays about one output's worth of vbytes
+// more than strictly necessary (43 vB on the Silent Payments side, 31 on SegWit,
+// times the fee rate). Pricing it exactly would mean a changeless mode in both
+// signers, the server's twin and the signing vectors, which was not done here.
+function applySweepAmount() {
+  if (estimatedFee.value <= 0) {
+    sweepNote.value = 'Choose a fee first.'
+    amount.value = null
+    return
+  }
+  if (maxSendable.value < DUST_SATS) {
+    sweepNote.value = 'Too small to sweep at this fee.'
+    amount.value = null
+    return
+  }
+  sweepNote.value = ''
+  amount.value = maxSendable.value
+}
+async function sweepAll() {
+  sweepNote.value = ''
+  const coins = isSegwit.value ? availableSegwit.value : availableUtxos.value
+  if (!coins.length) { sweepNote.value = 'Nothing to sweep.'; return }
+  if (!recipient.value.trim()) { sweepNote.value = 'Enter the address to sweep to first.'; return }
+  if (isSegwit.value) {
+    selectedSegwit.value = availableSegwit.value.map((t) => t.index)
+  } else {
+    const ok = new Set(availableUtxos.value.map((u) => `${u.txid}:${u.vout}`))
+    utxos.value.forEach((u) => { u.selected = ok.has(`${u.txid}:${u.vout}`) })
+  }
+  sweeping.value = true
+  await nextTick()          // let the selection reach selectedTotal and the fee
+  applySweepAmount()
+}
+watch(() => (sweeping.value ? maxSendable.value + ':' + estimatedFee.value : ''), () => {
+  if (sweeping.value) applySweepAmount()
+})
 // Every spendable coin in the wallet, which is what the slider runs over
 // before any have been picked. `utxos` is already filtered to unspent,
 // unfrozen and not held by a live Tango.
@@ -781,6 +834,7 @@ async function broadcastTransaction() {
 }
 
 function reset() {
+  sweeping.value = false; sweepNote.value = ''
   txResult.value = null; broadcastDone.value = null; buildError.value = null
   broadcastError.value = null; recipient.value = ''; amount.value = null; memo.value = ''
   feeChoice.value = 'halfHourFee'; if (feeTiers.value?.halfHourFee) feeRate.value = feeTiers.value.halfHourFee
@@ -1032,6 +1086,7 @@ function saveActiveTab() {
 // fields and none of the transaction it had built.
 async function applySnap(s, { reloadSegwit = false } = {}) {
   restoringDraft = true
+  sweeping.value = false; sweepNote.value = ''
   source.value = s.source
   const want = new Set(s.selected)
   utxos.value.forEach((u) => { u.selected = want.has(`${u.txid}:${u.vout}`) })
@@ -1456,6 +1511,7 @@ onBeforeUnmount(() => { if (scanWatchTimer) clearInterval(scanWatchTimer) })
               <input
                 class="input send-amt"
                 v-model.number="amount"
+                @input="sweeping = false"
                 type="number"
                 min="0"
                 step="1"
@@ -1482,17 +1538,28 @@ onBeforeUnmount(() => { if (scanWatchTimer) clearInterval(scanWatchTimer) })
                   step="1"
                   :disabled="sliderTop <= 0"
                   :value="sliderValue"
-                  @input="amount = Number($event.target.value) || null" />
+                  @input="sweeping = false; amount = Number($event.target.value) || null" />
                 <div class="amt-slider-ends">
                   <span class="text-dim text-xs">0</span>
                   <button
                     type="button"
                     class="btn btn-ghost btn-sm"
                     :disabled="sliderTop <= 0"
-                    @click="amount = sliderTop">
+                    @click="sweeping = false; amount = sliderTop">
                     {{ sliderTop > 0 ? 'All ' + fmt(sliderTop) : '—' }}
                   </button>
                 </div>
+              </div>
+              <!-- Sweep: every spendable coin in this pocket, minus the fee, to the
+                   address above. A separate control from the slider on purpose: the
+                   slider sets an amount and nothing else (check:slider), and this one
+                   is the thing that picks coins. -->
+              <div v-if="!isSwapFunding" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px">
+                <button type="button" class="btn btn-ghost btn-sm"
+                        :disabled="!spendableTotal || building" @click="sweepAll">
+                  Sweep all
+                </button>
+                <span v-if="sweepNote" class="text-dim text-xs">{{ sweepNote }}</span>
               </div>
             </div>
             <!-- A note to yourself. Kept on this device and in your backup; it is
@@ -1631,7 +1698,7 @@ onBeforeUnmount(() => { if (scanWatchTimer) clearInterval(scanWatchTimer) })
           <div v-else-if="isSegwit && !segwitXprv" class="text-dim text-sm" style="padding:24px">
             This wallet predates SegWit addresses. Set them up from its card on Wallets.
           </div>
-          <div v-else-if="isSegwit && !segwitTotals.length" class="text-dim text-sm" style="padding:24px">No coins on the SegWit chain yet.</div>
+          <div v-else-if="isSegwit && !segwitTotals.length" class="text-dim text-sm" style="padding:24px">None</div>
           <div v-else-if="isSegwit && !availableSegwit.length" class="text-dim text-sm" style="padding:24px">Every SegWit coin is in another transaction.</div>
           <div v-else-if="isSegwit" class="utxo-list">
             <label v-for="t in availableSegwit" :key="t.address" class="utxo-item"
@@ -1653,7 +1720,12 @@ onBeforeUnmount(() => { if (scanWatchTimer) clearInterval(scanWatchTimer) })
           <div v-else-if="!availableUtxos.length" class="text-dim text-sm" style="padding:24px">Every coin is in another transaction.</div>
           <div v-else class="utxo-list">
             <label v-for="u in availableUtxos" :key="u.txid+':'+u.vout" class="utxo-item" :class="{ selected: u.selected }">
-              <input type="checkbox" v-model="u.selected" />
+              <!-- @click, not @change: v-model's own change listener runs first and
+                   the browser runs microtasks between listeners, so by the time a
+                   @change handler turned the sweep off, Vue had already re-applied
+                   it for the new selection (seen in Chromium: untick one coin and the
+                   amount moved). Click fires before the change. -->
+              <input type="checkbox" v-model="u.selected" @click="sweeping = false" />
               <div class="utxo-info">
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                   <span class="mono text-orange" style="font-size:12px;font-weight:600">{{ fmt(u.amount) }}</span>

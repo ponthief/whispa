@@ -14,7 +14,11 @@ import {
   validateBackupPassword,
 } from '@services/backup';
 import { applyBackup, collectBackup, countItems } from '@services/backupData';
-import { collectWalletSeeds, restoreWallets } from '@services/walletBackup';
+import {
+  collectWalletSeeds,
+  passphraseDisagreesWithDevice,
+  restoreWallets,
+} from '@services/walletBackup';
 import { hasSeed, readSeed, saveSeed } from '@services/seedVault';
 import { hasWalletKeys, storeWalletKeys } from '@services/secureKeys';
 import { deriveSilentPayment, spAddressFromKeys } from '@services/spKeys';
@@ -256,6 +260,21 @@ export default function BackupPage({ onBack }: { onBack: () => void }) {
       // decodes three base64 blobs before the KDF's first yield, so the line
       // above had not been drawn and the button looked dead.
       await paint();
+      // THE DEVICE ANSWERS FIRST when it can (2026-12-07): a stored seed phrase
+      // checks the typed passphrase in a fraction of a second, where the file
+      // would run its whole key derivation to say the same thing. Only for a
+      // file sealed with the wallet passphrase.
+      if (
+        pending.info.asksFor === 'wallet passphrase' &&
+        (await passphraseDisagreesWithDevice(
+          { readSeed, deriveSilentPayment },
+          await walletRefs().catch(() => []),
+          password,
+        ))
+      ) {
+        say('Incorrect passphrase.', true);
+        return;
+      }
       const payload = await decryptBackup(text, password, (f) =>
         say(`Opening… ${Math.round(f * 100)}%`));
       // The live wallets decide where a backed-up wallet's labels go: an id

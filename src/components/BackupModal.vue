@@ -357,6 +357,19 @@ async function openPending() {
     const { applyServerLabels } = await import('@/services/serverLabels')
     const { restoreWallets } = await import('@/services/walletBackup')
     const { deriveSilentPayment, spAddressFromKeys } = await import('@/services/spKeys')
+    // THE DEVICE ANSWERS FIRST when it can (2026-12-07): a stored seed phrase
+    // checks the typed passphrase in a fraction of a second, where the file
+    // would run its whole key derivation to say the same thing. Only for a file
+    // sealed with the wallet passphrase.
+    if (pending.value.info.asksFor === 'wallet passphrase') {
+      const { passphraseDisagreesWithDevice } = await import('@/services/walletBackup')
+      if (await passphraseDisagreesWithDevice(
+        { readSeed: (id) => auth.readSeed(id), deriveSilentPayment },
+        await walletRefs(), password.value)) {
+        say('Incorrect passphrase.', 'error')
+        return
+      }
+    }
     // Painted first: encryptBackup and decryptBackup both do their assembling
     // and base64 work before the KDF's first yield, so a message set on the
     // line above arrives after the wait it was meant to explain. The phone was

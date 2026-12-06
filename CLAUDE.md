@@ -4574,6 +4574,27 @@ nothing on screen says before the click what Sweep to SegWit does; the hover/lin
 pressed. Driven in Chromium for the line (absent, present after click, gone after a hand edit); Discard is
 source-pinned by `check:send` and **not clicked in a browser**, since a build needs signing.
 
+### A wrong passphrase on restore is refused from the device first (2026-12-07)
+
+Reported as *"when restoring from backup and invalid passphrase is entered it takes a long time just to say invalid
+passphrase.. needs to be faster and immediately throw error"*. **The wait is the file's key derivation (scrypt,
+N=2^15), and it is the same for a right passphrase and a wrong one**, because running it is how a file says
+"wrong". A faster failure from the file alone would be a cheap check value in the header, which lets an attacker
+skip the derivation and guess at hash speed against a file that can hold a seed phrase; **not built, and not to be
+built without that being the decision**. Chosen instead (*"do option 1"*): `passphraseDisagreesWithDevice`
+(`services/walletBackup.ts`) derives from every seed phrase this device stores with the typed passphrase and
+compares with that wallet's address, and the restore on both clients says **"Incorrect passphrase."** at once when
+at least one stored phrase was tried and none matched, before the file is touched. Only for a file sealed with the
+wallet passphrase (`asksFor === 'wallet passphrase'`); a file sealed with a seed phrase or an old password is
+never judged this way. **Know what it costs, two things.** It helps only where the device already holds the
+phrase (restoring onto a working wallet; **not a new phone, the main restore case**, which still waits for the
+derivation and is the only lever left being the work factor, N=2^14 if measured on a phone allows). And a true
+answer **assumes the file belongs to this device's wallet**: a backup of a *different* wallet, sealed with its own
+passphrase, opened on a device holding another wallet's phrase, is refused with the passphrase that is right for
+the file. No bypass was built. The phone's Recover Keys sheet is not covered (it is shown while keys are missing,
+when the phrase is normally missing too). `check:backup` runs the helper (refuse, accept, no phrase, broken phrase,
+no address) and pins that both screens ask before decrypting and only for that scheme. **Not timed on a device.**
+
 ## The web will not save a backup without a stored seed phrase (2026-12-07)
 
 Reported as *"if user doesn't have seed phrase in web app and tries to backup he is allowed to but there is no way

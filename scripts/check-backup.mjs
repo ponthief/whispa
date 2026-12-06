@@ -1441,6 +1441,36 @@ console.log('a passphrase that opens nothing refuses the save');
     'the test is "opened nothing", never "opened everything"');
 }
 
+console.log('a wrong passphrase is refused from the device before the file is opened');
+{
+  const { passphraseDisagreesWithDevice } = await import('../src/services/walletBackup.ts');
+  const derive = (m, pp) => {
+    if (m === 'BROKEN') throw new Error('bad phrase');
+    return { spAddress: `sp1-${m}-${pp}` };
+  };
+  const w = { id: 'w1', network: 'signet', spAddress: 'sp1-words-right' };
+  const run = (phrase, typed, wallets = [w]) =>
+    passphraseDisagreesWithDevice({ readSeed: async () => phrase, deriveSilentPayment: derive }, wallets, typed);
+  ok('a stored phrase and a wrong passphrase: refused', (await run('words', 'WRONG')) === true);
+  ok('the right passphrase is not refused', (await run('words', 'right')) === false);
+  ok('no stored phrase cannot tell, so the file decides', (await run(null, 'WRONG')) === false);
+  ok('a stored phrase that will not derive cannot tell either', (await run('BROKEN', 'WRONG')) === false);
+  ok('a wallet with no address on record cannot tell', (await run('words', 'WRONG', [{ id: 'w1' }])) === false);
+
+  const stripc = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/\/\/[^\n]*/g, '');
+  for (const [who, file, call] of [
+    ['the web', 'src/components/BackupModal.vue', 'await decryptBackup(text, password.value'],
+    ['the phone', 'src/screens/settings/BackupPage.tsx', 'await decryptBackup(text, password'],
+  ]) {
+    const src = stripc(readFileSync(new URL('../' + file, import.meta.url), 'utf8'));
+    const at = src.indexOf('passphraseDisagreesWithDevice(');
+    ok(`${who} asks the device before decrypting the file`,
+      at >= 0 && at < src.indexOf(call), 'the file runs its whole derivation otherwise');
+    ok(`${who} does it only for a file sealed with the wallet passphrase`,
+      /asksFor === 'wallet passphrase'/.test(src));
+  }
+}
+
 console.log('every screen paints before it decrypts');
 {
   const strip = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '')

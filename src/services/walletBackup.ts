@@ -77,6 +77,55 @@ export type SeedDeps = {
   ): SilentPaymentKeysLike;
 };
 
+/**
+ * DOES THE TYPED PASSPHRASE CONTRADICT A PHRASE THIS DEVICE ALREADY HOLDS?
+ * (2026-12-07, asked as *"when restoring from backup and invalid passphrase is
+ * entered it takes a long time just to say invalid passphrase.. needs to be
+ * faster and immediately throw error"*.)
+ *
+ * A wrong passphrase on a file is only found out after the file's key
+ * derivation has run to the end, because that run IS the check; making it fail
+ * sooner from the file alone would mean a cheap verifier that lets an attacker
+ * skip the derivation. This asks the device instead: for every wallet whose
+ * seed phrase is stored here, derive from (phrase, typed passphrase) and
+ * compare with the wallet's own address, which is a complete test and costs a
+ * fraction of a second.
+ *
+ * TRUE ONLY WHEN IT CAN BE SAID: at least one stored phrase was tried and none
+ * of them gave its wallet's address. No stored phrase, an unreadable one or a
+ * derivation that throws is "cannot tell" and returns false, so the file's own
+ * check still runs. **Know what a true answer assumes:** that the file was
+ * sealed with THIS wallet's passphrase. A backup of some other wallet, opened
+ * on a device that holds a different wallet's phrase, would be refused here
+ * with the right passphrase for the file.
+ */
+export async function passphraseDisagreesWithDevice(
+  deps: SeedDeps,
+  wallets: Array<{ id: string; network?: string; spAddress?: string }>,
+  passphrase: string,
+): Promise<boolean> {
+  let tried = 0;
+  for (const w of wallets || []) {
+    if (!w?.id || !w.spAddress) continue;
+    let phrase: string | null = null;
+    try {
+      phrase = await deps.readSeed(w.id);
+    } catch {
+      phrase = null;
+    }
+    if (!phrase) continue;
+    try {
+      const derived = deps.deriveSilentPayment(phrase, passphrase, w.network || 'mainnet');
+      if (sameAddress(derived.spAddress, w.spAddress)) return false;
+      tried++;
+    } catch {
+      // A stored phrase that will not derive says nothing about the typed
+      // passphrase.
+    }
+  }
+  return tried > 0;
+}
+
 export type LeftOut = {
   id: string;
   title: string;

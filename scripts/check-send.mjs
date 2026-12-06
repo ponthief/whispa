@@ -164,26 +164,38 @@ console.log('the Send page builds several transactions at once, and a coin is in
     /saveable && !alreadySaved \? \(\s*<View style=\{styles\.saveContactRow\}/.test(ss));
 }
 
-// SWEEP, and the dust field that took a negative (2026-12-05).
+// SWEEP TO SEGWIT (2026-12-05, replacing a generic "Sweep all" the same day).
 //
-// Sweep selects every spendable coin on the active side and sets the amount to
-// what the fee leaves, then FOLLOWS that figure as the fee or recipient changes
-// until the person edits the amount or the selection. Four ways it goes wrong
-// without anything failing: it picks from a list that includes frozen or
-// held coins; it keeps following after a hand edit; the checkbox turns it off
-// from @change (v-model's own listener runs first and the browser runs
-// microtasks between listeners, so Vue re-applied the sweep for the new
-// selection and the amount moved under the person's hand - seen in Chromium);
-// and it is added to the slider, which must set an amount and nothing else.
-console.log('sweep');
+// Moves every Silent Payments coin to the wallet's own next UNUSED SegWit
+// address. The amount follows the fee until the person edits the amount or the
+// selection. Ways it goes wrong without anything failing: the address comes
+// from somewhere that is not a walk of the chain's history (so it may be used);
+// it picks from a list that includes frozen or held coins; it keeps following
+// after a hand edit; the coin tick-box turns it off from @change (v-model's own
+// listener runs first and the browser runs microtasks between listeners, so Vue
+// re-applied the sweep for the new selection and the amount moved under the
+// person's hand - seen in Chromium); it appears on the SegWit side; it is added
+// to the slider, which must set an amount and nothing else; and the old generic
+// button comes back.
+console.log('sweep to SegWit');
 {
   const sv = read('src/views/SendView.vue');
+  const svRaw = readFileSync(new URL('../src/views/SendView.vue', import.meta.url), 'utf8');
   const ss = read('src/screens/SendScreen.tsx');
-  const sweepWeb = fnBody(sv, 'async function sweepAll');
-  ok('the web has a Sweep all button wired to sweepAll', /@click="sweepAll"/.test(sv) && />\s*Sweep all\s*</.test(sv));
-  ok('the web picks only from the lists the form already filters (not frozen, held or reserved)',
-    /availableUtxos\.value/.test(sweepWeb) && /availableSegwit\.value/.test(sweepWeb) && !/utxos\.value\.filter/.test(sweepWeb));
-  ok('the web asks for an address before sweeping', /Enter the address to sweep to first/.test(sweepWeb));
+  const sweepWeb = fnBody(sv, 'async function sweepToSegwit');
+  ok('the web has the Sweep to SegWit button wired to sweepToSegwit',
+    /@click="sweepToSegwit"/.test(sv) && /Sweep to SegWit/.test(sv));
+  ok('the generic Sweep all is gone from both clients',
+    !/sweepAll|Sweep all/.test(sv) && !/sweepAll|Sweep all/.test(ss));
+  ok('the web states the reason on hover, on the wrapper (a disabled button shows none)',
+    /<span class="tip" title="Public keys are not exposed in an unused address\."/.test(svRaw));
+  ok('the web shows it only on the Silent Payments side',
+    /v-if="source === 'sp' && segwitAvailable/.test(sv));
+  ok('the address is walked from the chain history, never taken from a stored guess',
+    /loadPlainChain\(/.test(sweepWeb) && /nextReceiveAddress\(/.test(sweepWeb) && /api\.getPlainPreview/.test(sweepWeb));
+  ok('the web steps past an address another tab already uses', /otherTabs\.value/.test(sweepWeb) && /taken\.has/.test(sweepWeb));
+  ok('the web picks only from the list the form already filters (not frozen, held or reserved)',
+    /availableUtxos\.value/.test(sweepWeb) && !/utxos\.value\.filter/.test(sweepWeb));
   ok('the web amount follows the fee while sweeping',
     /watch\(\(\) => \(sweeping\.value \? maxSendable\.value/.test(sv) && /amount\.value = maxSendable\.value/.test(sv));
   ok('the web turns it off on a hand edit of the amount, the slider, All, and the coin tick-box',
@@ -198,10 +210,11 @@ console.log('sweep');
       /watch\(source, \(\) => \{\s*sweeping\.value = false/.test(sv) &&
       /function reset\(\) \{\s*sweeping\.value = false/.test(sv) &&
       /async function applySnap\([^)]*\) \{\s*restoringDraft = true\s*sweeping\.value = false/.test(sv));
-  const sweepPhone = fnBody(ss, 'const sweepAll = useCallback');
-  ok('the phone has a Sweep all button wired to sweepAll', /onPress=\{sweepAll\}/.test(ss) && /Sweep all/.test(ss));
-  ok('the phone picks only from the lists the screen shows',
-    /segwitTotals\.map/.test(sweepPhone) && /utxos\.map\(utxoKey\)/.test(sweepPhone));
+  const sweepPhone = fnBody(ss, 'const sweepToSegwit = useCallback');
+  ok('the phone has the Sweep to SegWit button, on the Silent Payments side only',
+    /onPress=\{sweepToSegwit\}/.test(ss) && /source === 'sp' && canSweepSegwit/.test(ss));
+  ok('the phone walks the chain for the address and picks from the coins it lists',
+    /loadPlainChain\(/.test(sweepPhone) && /nextReceiveAddress\(/.test(sweepPhone) && /utxos\.map\(utxoKey\)/.test(sweepPhone));
   ok('the phone amount follows the fee while sweeping',
     /if \(!sweeping\) return;[\s\S]{0,500}setAmount\(String\(maxSendable\)\)/.test(ss));
   ok('the phone turns it off on a coin, the amount field and the slider',

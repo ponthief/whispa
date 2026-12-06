@@ -36,6 +36,7 @@ import {
   isOwnSpAddress,
   keyMapForIndices,
   loadPlainChain,
+  nextReceiveAddress,
   plainAddressTotals,
   type PlainAddressTotal,
   type PlainChainState,
@@ -190,6 +191,10 @@ export default function SendScreen() {
   // of the amount or the selection turns it off. Mirrors the web's SendView.
   const [sweeping, setSweeping] = useState(false);
   const [sweepNote, setSweepNote] = useState('');
+  const [sweepBusy, setSweepBusy] = useState(false);
+  // Whether this device holds the SegWit account key, which the sweep needs to
+  // derive an address. A keystore read, no network.
+  const [canSweepSegwit, setCanSweepSegwit] = useState(false);
   // A note to yourself, kept on this device (stores/txMemoStore.ts).
   const [memo, setMemo] = useState('');
 
@@ -635,32 +640,49 @@ export default function SendScreen() {
   const selectionTooSmall =
     selectedInputCount > 0 && feeRate > 0 && maxSendable < DUST_SATS;
 
-  // Sweep: select every coin on this side and let the amount follow the fee.
-  // `utxos` and `segwitTotals` are the lists the screen already shows, which leave
-  // out frozen, held-by-Tango and unconfirmed coins. The two sides cannot share a
-  // transaction, so this empties ONE of them; the other is a second sweep from the
-  // chain picker, to the same address.
+  // SWEEP TO SEGWIT: every Silent Payments coin to this wallet's own next UNUSED
+  // SegWit address (an unused address has not published its public key, which a
+  // Silent Payments output carries). Picks the address, selects every coin the
+  // screen already lists (`utxos` leaves out frozen, held-by-Tango and
+  // unconfirmed coins) and lets the amount follow what the fee leaves; after that
+  // it is the ordinary Review. Mirrors the web's SendView.
   //
   // KNOW THE COST: `maxSendable` prices the fee as though a change output existed,
   // and a sweep has none, so it pays about one output's vbytes more than strictly
-  // needed (43 vB Silent Payments, 31 SegWit, times the fee rate). Exact pricing
-  // would need a changeless mode in both signers, the server twin and the vectors.
-  const sweepAll = useCallback(() => {
+  // needed (43 vB times the fee rate). Exact pricing would need a changeless mode
+  // in both signers, the server twin and the vectors.
+  const sweepToSegwit = useCallback(async () => {
     setSweepNote('');
-    const keys = isSegwit
-      ? segwitTotals.map((t) => segwitKey(t.index))
-      : utxos.map(utxoKey);
-    if (!keys.length) {
+    if (!wallet || !inkey) return;
+    if (!utxos.length) {
       setSweepNote('Nothing to sweep.');
       return;
     }
-    if (!recipient.trim()) {
-      setSweepNote('Enter the address to sweep to first.');
-      return;
+    setSweepBusy(true);
+    try {
+      const keys = await getWalletKeys(wallet.id);
+      const xprv = keys?.sweepAccount || null;
+      if (!xprv) {
+        setSweepNote('Keys must be recovered first.');
+        return;
+      }
+      // A walk of the chain, because "unused" is a fact about its history. It
+      // throws when the index cannot answer, so a failed lookup never becomes an
+      // address nobody checked.
+      const chain = await loadPlainChain(
+        (addresses) => api.getPlainPreview(inkey, wallet.id, addresses),
+        xprv,
+        wallet.network,
+      );
+      setRecipient(nextReceiveAddress(xprv, wallet.network, chain, 0).address);
+      setSelected(new Set(utxos.map(utxoKey)));
+      setSweeping(true);
+    } catch {
+      setSweepNote('Could not find an unused SegWit address.');
+    } finally {
+      setSweepBusy(false);
     }
-    setSelected(new Set(keys));
-    setSweeping(true);
-  }, [isSegwit, segwitTotals, utxos, recipient]);
+  }, [wallet, inkey, utxos]);
   useEffect(() => {
     if (!sweeping) return;
     if (estFee <= 0) {
@@ -674,6 +696,19 @@ export default function SendScreen() {
       setAmount(String(maxSendable));
     }
   }, [sweeping, maxSendable, estFee]);
+  useEffect(() => {
+    let dead = false;
+    setCanSweepSegwit(false);
+    if (!wallet) return;
+    getWalletKeys(wallet.id)
+      .then((k) => {
+        if (!dead) setCanSweepSegwit(!!k?.sweepAccount);
+      })
+      .catch(() => {});
+    return () => {
+      dead = true;
+    };
+  }, [wallet]);
 
   // How far this wallet has been scanned vs. the chain tip. last_scan_height is
   // progress, last_height the birth height (static) — a wallet born at the tip
@@ -1401,6 +1436,28 @@ export default function SendScreen() {
           ) : null}
 
 
+          {/* SWEEP TO SEGWIT: prominent, on the Silent Payments side only. There is
+              no hover on a phone, so the reason the web shows on hover is the one
+              dim line under the button. */}
+          {source === 'sp' && canSweepSegwit && utxos.length > 0 && !noKeys ? (
+            <View style={styles.sweepCard}>
+              <TouchableOpacity
+                style={[styles.sweepBtn, sweepBusy && styles.sweepBtnBusy]}
+                disabled={sweepBusy}
+                onPress={sweepToSegwit}
+                accessibilityRole="button"
+                accessibilityLabel="Sweep to SegWit"
+                accessibilityHint="Public keys are not exposed in an unused address.">
+                <Text style={styles.sweepBtnText}>
+                  {sweepBusy ? 'Finding an unused address…' : 'Sweep to SegWit'}
+                </Text>
+              </TouchableOpacity>
+              <Text style={styles.sweepNote}>
+                {sweepNote || 'Public keys are not exposed in an unused address.'}
+              </Text>
+            </View>
+          ) : null}
+
           {noKeys ? (
             <Text style={styles.warn}>
               This wallet's keys aren't on this device, so it can't sign a
@@ -1591,21 +1648,6 @@ export default function SendScreen() {
             }}
             format={(sats) => `${groupThousands(sats)} sats`}
           />
-          {/* Sweep: every spendable coin on this side, minus the fee, to the address
-              above. Not the slider's job: the slider sets an amount and nothing else
-              (check:slider), and this is the control that picks coins. */}
-          <View style={styles.sweepRow}>
-            <TouchableOpacity
-              style={styles.sweepBtn}
-              disabled={!spendableTotal}
-              onPress={sweepAll}
-              accessibilityRole="button"
-              accessibilityLabel="Sweep all"
-            >
-              <Text style={styles.sweepBtnText}>Sweep all</Text>
-            </TouchableOpacity>
-            {sweepNote ? <Text style={styles.sweepNote}>{sweepNote}</Text> : null}
-          </View>
 
           {/* A note to yourself: on this device and in your backup, not in the
               transaction, and the recipient never sees it. */}
@@ -2018,16 +2060,24 @@ const styles = StyleSheet.create({
   contactLabelInput: { flex: 1 },
   contactMsg: { fontSize: 13, color: colors.muted, marginTop: 8 },
   memoHint: { fontSize: 12, color: colors.faint, marginTop: 4 },
-  sweepRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8, flexWrap: 'wrap' },
-  sweepBtn: {
+  sweepCard: {
     borderWidth: 1,
     borderColor: PRIMARY,
-    borderRadius: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    backgroundColor: 'rgba(249,115,22,0.08)',
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 16,
+    gap: 8,
   },
-  sweepBtnText: { color: PRIMARY, fontWeight: '600', fontSize: 13 },
-  sweepNote: { fontSize: 12, color: colors.muted, flexShrink: 1 },
+  sweepBtn: {
+    backgroundColor: PRIMARY,
+    borderRadius: 10,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  sweepBtnBusy: { opacity: 0.6 },
+  sweepBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+  sweepNote: { fontSize: 12, color: colors.muted },
   // The "Save contact" button beside the contact-label input: taller than actionBtn so
   // it lines up with the input's height.
   inlineSaveBtn: {

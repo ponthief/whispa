@@ -426,18 +426,19 @@ const DUST_SATS = 546
 const maxSendable = computed(() =>
   selectedTotal.value > 0 ? selectedTotal.value - estimatedFee.value : 0,
 )
-// Sweep. Selects every coin THIS pocket may spend (`availableUtxos` /
-// `availableSegwit` already leave out frozen, held-by-Tango, unconfirmed and
-// held-by-another-tab coins) and sets the amount to what the fee leaves, using
-// the same fee estimate and the same builders as any other send. The two pockets
-// cannot share a transaction, so this empties ONE of them; the other is a second
-// sweep from the chain picker, to the same address.
+// SWEEP TO SEGWIT. Moves every Silent Payments coin to this wallet's own next
+// UNUSED SegWit address: the button picks the address, selects every coin the
+// form already offers (`availableUtxos` leaves out frozen, held-by-Tango,
+// unconfirmed and held-by-another-tab coins) and sets the amount to what the fee
+// leaves, then it is the ordinary Build and Review. The reason given on hover is
+// the person's: an UNUSED address has not published its public key (only a hash
+// of it is on chain), where a Silent Payments output carries its key.
 //
 // KNOW THE COST: `maxSendable` prices the fee as though a change output
 // existed, and a sweep has none, so it pays about one output's worth of vbytes
-// more than strictly necessary (43 vB on the Silent Payments side, 31 on SegWit,
-// times the fee rate). Pricing it exactly would mean a changeless mode in both
-// signers, the server's twin and the signing vectors, which was not done here.
+// more than strictly necessary (43 vB, times the fee rate). Pricing it exactly
+// would mean a changeless mode in both signers, the server's twin and the signing
+// vectors, which was not done here.
 function applySweepAmount() {
   if (estimatedFee.value <= 0) {
     sweepNote.value = 'Choose a fee first.'
@@ -452,20 +453,48 @@ function applySweepAmount() {
   sweepNote.value = ''
   amount.value = maxSendable.value
 }
-async function sweepAll() {
+const sweepBusy = ref(false)
+async function sweepToSegwit() {
   sweepNote.value = ''
-  const coins = isSegwit.value ? availableSegwit.value : availableUtxos.value
-  if (!coins.length) { sweepNote.value = 'Nothing to sweep.'; return }
-  if (!recipient.value.trim()) { sweepNote.value = 'Enter the address to sweep to first.'; return }
-  if (isSegwit.value) {
-    selectedSegwit.value = availableSegwit.value.map((t) => t.index)
-  } else {
+  if (!availableUtxos.value.length) { sweepNote.value = 'Nothing to sweep.'; return }
+  const w = wallets.value.find((x) => x.id === selectedWallet.value)
+  if (!w) return
+  sweepBusy.value = true
+  try {
+    const keys = await auth.getWalletKeys(selectedWallet.value)
+    const xprv = keys?.sweepAccount || ''
+    if (!xprv) { sweepNote.value = 'Keys must be recovered first.'; return }
+    // A walk of the chain, because "unused" is a fact about its history. It
+    // throws when the index cannot answer, so a failed lookup never turns into
+    // an address nobody checked.
+    const chain = await loadPlainChain(
+      (addresses) => api.getPlainPreview(auth.inkey, selectedWallet.value, addresses),
+      xprv,
+      w.network,
+    )
+    // Step past an address another tab already points at (as its change or its
+    // recipient): two transactions to one fresh address would use it twice.
+    const taken = new Set(
+      otherTabs.value
+        .flatMap((t) => [t.snap.changeAddress, (t.snap.recipient || '').trim()])
+        .filter(Boolean),
+    )
+    let address = ''
+    for (let ahead = 0; ahead < 20; ahead++) {
+      address = nextReceiveAddress(xprv, w.network, chain, ahead).address
+      if (!taken.has(address)) break
+    }
+    recipient.value = address
     const ok = new Set(availableUtxos.value.map((u) => `${u.txid}:${u.vout}`))
     utxos.value.forEach((u) => { u.selected = ok.has(`${u.txid}:${u.vout}`) })
+    sweeping.value = true
+    await nextTick()          // let the selection reach selectedTotal and the fee
+    applySweepAmount()
+  } catch {
+    sweepNote.value = 'Could not find an unused SegWit address.'
+  } finally {
+    sweepBusy.value = false
   }
-  sweeping.value = true
-  await nextTick()          // let the selection reach selectedTotal and the fee
-  applySweepAmount()
 }
 watch(() => (sweeping.value ? maxSendable.value + ':' + estimatedFee.value : ''), () => {
   if (sweeping.value) applySweepAmount()
@@ -1351,6 +1380,20 @@ onBeforeUnmount(() => { if (scanWatchTimer) clearInterval(scanWatchTimer) })
     </div>
 
 
+    <!-- SWEEP TO SEGWIT. Prominent, on the Silent Payments side only: the whole
+         reason is in the hover, so the block carries a button and nothing else.
+         The hint sits on the wrapper because a disabled button shows no tooltip. -->
+    <div v-if="source === 'sp' && segwitAvailable && !isSwapFunding && !broadcastDone && spendableTotal > 0"
+         class="sweep-card">
+      <span class="tip" title="Public keys are not exposed in an unused address.">
+        <button type="button" class="btn btn-primary" :disabled="sweepBusy || building"
+                @click="sweepToSegwit">
+          {{ sweepBusy ? 'Finding an unused address…' : 'Sweep to SegWit' }}
+        </button>
+      </span>
+      <span v-if="sweepNote" class="text-dim text-xs">{{ sweepNote }}</span>
+    </div>
+
     <!-- A Tango undone: a share selected with change, from any round. Top of
          the page and in the tampering alert's colours, because it is the only
          warning here about something that cannot be taken back once the
@@ -1549,17 +1592,6 @@ onBeforeUnmount(() => { if (scanWatchTimer) clearInterval(scanWatchTimer) })
                     {{ sliderTop > 0 ? 'All ' + fmt(sliderTop) : '—' }}
                   </button>
                 </div>
-              </div>
-              <!-- Sweep: every spendable coin in this pocket, minus the fee, to the
-                   address above. A separate control from the slider on purpose: the
-                   slider sets an amount and nothing else (check:slider), and this one
-                   is the thing that picks coins. -->
-              <div v-if="!isSwapFunding" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px">
-                <button type="button" class="btn btn-ghost btn-sm"
-                        :disabled="!spendableTotal || building" @click="sweepAll">
-                  Sweep all
-                </button>
-                <span v-if="sweepNote" class="text-dim text-xs">{{ sweepNote }}</span>
               </div>
             </div>
             <!-- A note to yourself. Kept on this device and in your backup; it is
@@ -1882,6 +1914,7 @@ onBeforeUnmount(() => { if (scanWatchTimer) clearInterval(scanWatchTimer) })
 }
 /* One tab per transaction. A <button> does not inherit the page's text colour
    (it defaults to buttontext, black), so each states `color` itself. */
+.sweep-card { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; padding: 14px 16px; border: 1px solid var(--orange, #f97316); border-radius: 12px; background: rgba(249,115,22,.08); }
 .tx-tabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
 .tx-tab { display: inline-flex; align-items: stretch; border: 1px solid var(--border, #1f2d29); border-radius: var(--radius, 8px); background: var(--bg-card, transparent); }
 .tx-tab.active { border-color: var(--orange, #f7931a); background: rgba(247,147,26,.08); }

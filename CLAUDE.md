@@ -4492,6 +4492,18 @@ second tab and lands on SegWit. `check:send` pins that the rule names the amount
 and none of the selection, the recipient or the SegWit picks. The Sweep to SegWit button is unaffected: it sets
 an amount, so a flip after it still keeps the planned sweep in its own tab.
 
+### A pasted address squeezed the coin list to nothing (2026-12-07)
+
+Reported as *"when pasting the sp address in Send screen, the card stretches, making Select coins almost
+invisible"*. Reproduced in Chromium: paste the **wallet's own** address and the *This is your own address*
+warning prints it with no break opportunity; a grid track's minimum is its content's min-content, so the left
+column went to 1062px and the coin list to 2px. Pasting somebody else's address did nothing, which is why it
+looked intermittent. `.send-grid` is `minmax(0, 1fr)` in both layouts, its children get `min-width: 0`, and the
+warning (and any `.alert` in the grid) wraps with `overflow-wrap: anywhere`. Measured after: 389 / 389 at 1100px
+with the address pasted. `check:send` pins the columns and the wrapping. **Not checked:** other long strings
+(a BitMail with a long domain in an error line) were not tried, though the grid rule covers them; phone width was
+not driven.
+
 ## The Bitcoin sign is drawn, and BitMail starts with it
 
 Asked for 2026-11-15 (*"in web app there is not a single page with Bitcoin

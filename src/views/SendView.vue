@@ -1701,7 +1701,7 @@ onBeforeUnmount(() => { if (scanWatchTimer) clearInterval(scanWatchTimer) })
           <span style="font-size:18px;line-height:1">⚠</span>
           <div style="flex:1">
             <strong>This is your own address</strong>
-            <div class="text-sm text-dim" style="margin-top:2px">
+            <div class="text-sm text-dim" style="margin-top:2px;overflow-wrap:anywhere">
               {{ recipient.trim() }} is this wallet's own address. It works, but it
               costs a fee and links the coins you spend to the new output on-chain.
               Send elsewhere unless you meant to consolidate.
@@ -1970,8 +1970,14 @@ onBeforeUnmount(() => { if (scanWatchTimer) clearInterval(scanWatchTimer) })
 .utxo-item input { accent-color: var(--orange); width: 14px; height: 14px; flex-shrink: 0; }
 .utxo-info { display: flex; flex-direction: column; gap: 2px; flex: 1; }
 
-.send-grid { display: grid; gap: 20px; grid-template-columns: 1fr 1fr; align-items: start; }
-@media (max-width: 768px) { .send-grid { grid-template-columns: 1fr; } }
+.send-grid { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+/* A grid track's minimum is its content's min-content, so one unbroken string
+   (a pasted address in the own-address warning) widened the left column and
+   left the coin list two pixels wide. minmax(0, 1fr) plus min-width:0 lets
+   the column stay its share and the text wrap inside it. */
+.send-grid > * { min-width: 0; }
+.send-grid .alert { overflow-wrap: anywhere; }
+@media (max-width: 768px) { .send-grid { grid-template-columns: minmax(0, 1fr); } }
 
 .utxo-dust-badge {
   display: inline-flex; align-items: center;

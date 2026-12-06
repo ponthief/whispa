@@ -249,5 +249,15 @@ console.log('the dust field refuses a negative');
   ok('the field stops the minus and exponent keys', /\['-', '\+', 'e', 'E', '\.'\]\.includes\(e\.key\)/.test(dm));
 }
 
+console.log('a pasted address cannot squeeze the coin list');
+{
+  const sv = read('src/views/SendView.vue');
+  ok('the two columns are minmax(0, 1fr), so content cannot widen a track',
+    /\.send-grid \{[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\)/.test(sv) &&
+      /\.send-grid > \* \{ min-width: 0; \}/.test(sv));
+  ok('the own-address warning wraps the address it prints',
+    /overflow-wrap:anywhere">\s*\{\{ recipient\.trim\(\) \}\} is this/.test(sv) && /\.send-grid \.alert \{ overflow-wrap: anywhere; \}/.test(sv));
+}
+
 console.log(failed ? `\n${failed} check(s) failed` : '\nall checks passed — Send resolves a BitMail on both sides, keeps a draft, builds several transactions in tabs, sweeps, and a Tango request shows from anywhere');
 process.exit(failed ? 1 : 0);

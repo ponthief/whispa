@@ -166,6 +166,10 @@ function estimateSegwitFee(
 // Core's 330-sat relay floor for a P2TR output, and the same number the Coins
 // screen uses to flag a received output as a suspected dust attack.
 const DUST_SATS = 546;
+// Under the sweep button, one tiny line. Same words as the web's SendView.
+const SWEEP_EXPLAINER =
+  'Moves all Silent Payments coins to an unused SegWit address, whose public key is ' +
+  'not exposed: safe from an unlikely quantum attack.';
 
 export default function SendScreen() {
   const inkey = useAuthStore((s) => s.inkey);
@@ -640,6 +644,8 @@ export default function SendScreen() {
   const selectionTooSmall =
     selectedInputCount > 0 && feeRate > 0 && maxSendable < DUST_SATS;
 
+  const showSweep =
+    source === 'sp' && canSweepSegwit && utxos.length > 0 && !noKeys;
   // SWEEP TO SEGWIT: every Silent Payments coin to this wallet's own next UNUSED
   // SegWit address (an unused address has not published its public key, which a
   // Silent Payments output carries). Picks the address, selects every coin the
@@ -1416,45 +1422,42 @@ export default function SendScreen() {
               amount read differently depending on which chain pays them.
               Offered only when there is something on the SegWit side: a second
               tab that is always empty is a question nobody needs asked. */}
-          {segwitSpendable > 0 || source === 'segwit' ? (
-            <View style={styles.sourceRow}>
-              {(['sp', 'segwit'] as const).map((s) => {
-                const on = source === s;
-                return (
+          {segwitSpendable > 0 || source === 'segwit' || showSweep ? (
+            <View style={styles.sourceBlock}>
+              <View style={styles.sourceRow}>
+                {segwitSpendable > 0 || source === 'segwit'
+                  ? (['sp', 'segwit'] as const).map((s) => {
+                      const on = source === s;
+                      return (
+                        <TouchableOpacity
+                          key={s}
+                          style={[styles.sourceChip, on && styles.sourceChipOn]}
+                          onPress={() => setSource(s)}>
+                          <Text
+                            style={[styles.sourceText, on && styles.sourceTextOn]}>
+                            {s === 'sp' ? 'Silent Payments' : 'SegWit'}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })
+                  : null}
+                {/* SWEEP TO SEGWIT, beside the pockets: Silent Payments side only. */}
+                {showSweep ? (
                   <TouchableOpacity
-                    key={s}
-                    style={[styles.sourceChip, on && styles.sourceChipOn]}
-                    onPress={() => setSource(s)}>
-                    <Text
-                      style={[styles.sourceText, on && styles.sourceTextOn]}>
-                      {s === 'sp' ? 'Silent Payments' : 'SegWit'}
+                    style={[styles.sweepBtn, sweepBusy && styles.sweepBtnBusy]}
+                    disabled={sweepBusy}
+                    onPress={sweepToSegwit}
+                    accessibilityRole="button"
+                    accessibilityLabel="Sweep to SegWit">
+                    <Text style={styles.sweepBtnText}>
+                      {sweepBusy ? 'Finding an unused address…' : 'Sweep to SegWit'}
                     </Text>
                   </TouchableOpacity>
-                );
-              })}
-            </View>
-          ) : null}
-
-
-          {/* SWEEP TO SEGWIT: prominent, on the Silent Payments side only. There is
-              no hover on a phone, so the reason the web shows on hover is the one
-              dim line under the button. */}
-          {source === 'sp' && canSweepSegwit && utxos.length > 0 && !noKeys ? (
-            <View style={styles.sweepCard}>
-              <TouchableOpacity
-                style={[styles.sweepBtn, sweepBusy && styles.sweepBtnBusy]}
-                disabled={sweepBusy}
-                onPress={sweepToSegwit}
-                accessibilityRole="button"
-                accessibilityLabel="Sweep to SegWit"
-                accessibilityHint="Public keys are not exposed in an unused address.">
-                <Text style={styles.sweepBtnText}>
-                  {sweepBusy ? 'Finding an unused address…' : 'Sweep to SegWit'}
-                </Text>
-              </TouchableOpacity>
-              <Text style={styles.sweepNote}>
-                {sweepNote || 'Public keys are not exposed in an unused address.'}
-              </Text>
+                ) : null}
+              </View>
+              {showSweep ? (
+                <Text style={styles.sweepNote}>{sweepNote || SWEEP_EXPLAINER}</Text>
+              ) : null}
             </View>
           ) : null}
 
@@ -1975,9 +1978,10 @@ const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
   content: { padding: 16 },
   coinSpinner: { marginVertical: 16 },
-  sourceRow: { flexDirection: 'row', gap: 8, marginBottom: 18 },
+  sourceRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   sourceChip: {
     flex: 1,
+    minWidth: 110,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 8,
@@ -2060,24 +2064,19 @@ const styles = StyleSheet.create({
   contactLabelInput: { flex: 1 },
   contactMsg: { fontSize: 13, color: colors.muted, marginTop: 8 },
   memoHint: { fontSize: 12, color: colors.faint, marginTop: 4 },
-  sweepCard: {
+  sourceBlock: { marginBottom: 18 },
+  sweepBtn: {
     borderWidth: 1,
     borderColor: PRIMARY,
-    backgroundColor: 'rgba(249,115,22,0.08)',
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 16,
-    gap: 8,
-  },
-  sweepBtn: {
-    backgroundColor: PRIMARY,
-    borderRadius: 10,
-    paddingVertical: 12,
+    borderRadius: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   sweepBtnBusy: { opacity: 0.6 },
-  sweepBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
-  sweepNote: { fontSize: 12, color: colors.muted },
+  sweepBtnText: { color: PRIMARY, fontWeight: '600', fontSize: 13 },
+  sweepNote: { fontSize: 11, lineHeight: 15, color: colors.muted, marginTop: 6 },
   // The "Save contact" button beside the contact-label input: taller than actionBtn so
   // it lines up with the input's height.
   inlineSaveBtn: {

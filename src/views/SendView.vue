@@ -454,6 +454,15 @@ function applySweepAmount() {
   amount.value = maxSendable.value
 }
 const sweepBusy = ref(false)
+// Shown on the Silent Payments side, when this wallet holds a SegWit key to derive
+// the address from and there is something to move.
+const showSweep = computed(
+  () => source.value === 'sp' && segwitAvailable.value && !isSwapFunding.value &&
+    !broadcastDone.value && spendableTotal.value > 0,
+)
+const SWEEP_EXPLAINER =
+  'Moves all Silent Payments coins to an unused SegWit address, whose public key is ' +
+  'not exposed: safe from an unlikely quantum attack.'
 async function sweepToSegwit() {
   sweepNote.value = ''
   if (!availableUtxos.value.length) { sweepNote.value = 'Nothing to sweep.'; return }
@@ -1371,27 +1380,22 @@ onBeforeUnmount(() => { if (scanWatchTimer) clearInterval(scanWatchTimer) })
     </div>
 
     <!-- WHICH POCKET. Choosing the other one while this tab holds something
-         opens a new tab rather than throwing it away. -->
-    <div v-if="segwitAvailable || source === 'segwit'" class="flex gap-2" style="margin-bottom:20px">
-      <button class="btn btn-sm" :class="source === 'sp' ? 'btn-primary' : 'btn-ghost'"
-              :disabled="tabsLocked" @click="pickSource('sp')">Silent Payments</button>
-      <button class="btn btn-sm" :class="source === 'segwit' ? 'btn-primary' : 'btn-ghost'"
-              :disabled="tabsLocked" @click="pickSource('segwit')">SegWit</button>
-    </div>
-
-
-    <!-- SWEEP TO SEGWIT. Prominent, on the Silent Payments side only: the whole
-         reason is in the hover, so the block carries a button and nothing else.
-         The hint sits on the wrapper because a disabled button shows no tooltip. -->
-    <div v-if="source === 'sp' && segwitAvailable && !isSwapFunding && !broadcastDone && spendableTotal > 0"
-         class="sweep-card">
-      <span class="tip" title="Public keys are not exposed in an unused address.">
-        <button type="button" class="btn btn-primary" :disabled="sweepBusy || building"
-                @click="sweepToSegwit">
-          {{ sweepBusy ? 'Finding an unused address…' : 'Sweep to SegWit' }}
+         opens a new tab rather than throwing it away.
+         Beside the two: SWEEP TO SEGWIT, on the Silent Payments side only. It
+         was a highlighted card of its own and read as an advert; it belongs with
+         the choice of pocket, and the reason is one tiny line under the row. -->
+    <div v-if="segwitAvailable || source === 'segwit'" style="margin-bottom:20px">
+      <div class="flex gap-2" style="flex-wrap:wrap;align-items:center">
+        <button class="btn btn-sm" :class="source === 'sp' ? 'btn-primary' : 'btn-ghost'"
+                :disabled="tabsLocked" @click="pickSource('sp')">Silent Payments</button>
+        <button class="btn btn-sm" :class="source === 'segwit' ? 'btn-primary' : 'btn-ghost'"
+                :disabled="tabsLocked" @click="pickSource('segwit')">SegWit</button>
+        <button v-if="showSweep" type="button" class="btn btn-sm btn-ghost sweep-btn"
+                :disabled="sweepBusy || building" @click="sweepToSegwit">
+          {{ sweepBusy ? 'Finding an unused address…' : '→ Sweep to SegWit' }}
         </button>
-      </span>
-      <span v-if="sweepNote" class="text-dim text-xs">{{ sweepNote }}</span>
+      </div>
+      <p v-if="showSweep" class="text-dim sweep-note">{{ sweepNote || SWEEP_EXPLAINER }}</p>
     </div>
 
     <!-- A Tango undone: a share selected with change, from any round. Top of
@@ -1914,7 +1918,11 @@ onBeforeUnmount(() => { if (scanWatchTimer) clearInterval(scanWatchTimer) })
 }
 /* One tab per transaction. A <button> does not inherit the page's text colour
    (it defaults to buttontext, black), so each states `color` itself. */
-.sweep-card { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; padding: 14px 16px; border: 1px solid var(--orange, #f97316); border-radius: 12px; background: rgba(249,115,22,.08); }
+/* Same weight as the pocket buttons beside it, in the accent colour so it is not
+   read as a third pocket: .btn-ghost sets both properties, so the selector is doubled. */
+.btn.sweep-btn { margin-left: 6px; border-color: var(--orange); color: var(--orange); background: var(--orange-bg); }
+.btn.sweep-btn:hover:not(:disabled) { border-color: var(--orange); color: var(--orange); }
+.sweep-note { margin: 6px 0 0; font-size: 11px; line-height: 1.4; }
 .tx-tabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
 .tx-tab { display: inline-flex; align-items: stretch; border: 1px solid var(--border, #1f2d29); border-radius: var(--radius, 8px); background: var(--bg-card, transparent); }
 .tx-tab.active { border-color: var(--orange, #f7931a); background: rgba(247,147,26,.08); }

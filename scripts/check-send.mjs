@@ -187,10 +187,16 @@ console.log('sweep to SegWit');
     /@click="sweepToSegwit"/.test(sv) && /Sweep to SegWit/.test(sv));
   ok('the generic Sweep all is gone from both clients',
     !/sweepAll|Sweep all/.test(sv) && !/sweepAll|Sweep all/.test(ss));
-  ok('the web states the reason on hover, on the wrapper (a disabled button shows none)',
-    /<span class="tip" title="Public keys are not exposed in an unused address\."/.test(svRaw));
+  ok('the web puts the button in the pocket-picker row, and says why in one tiny line',
+    /pickSource\('segwit'\)[\s\S]{0,400}class="btn btn-sm btn-ghost sweep-btn"/.test(sv) &&
+      /class="text-dim sweep-note">\{\{ sweepNote \|\| SWEEP_EXPLAINER \}\}/.test(sv) &&
+      /\.sweep-note \{[^}]*font-size: 11px/.test(svRaw));
+  ok('the explainer names the unexposed key and the quantum attack, on both clients',
+    /public key is[\s\S]{0,40}not exposed[\s\S]{0,40}unlikely quantum attack/.test(sv.replace(/['+\s]+/g, ' ')) &&
+      /public key is[\s\S]{0,40}not exposed[\s\S]{0,40}unlikely quantum attack/.test(ss.replace(/['+\s]+/g, ' ')));
+  ok('there is no highlighted card for it any more', !/sweep-card|sweepCard/.test(svRaw) && !/sweepCard/.test(ss));
   ok('the web shows it only on the Silent Payments side',
-    /v-if="source === 'sp' && segwitAvailable/.test(sv));
+    /source\.value === 'sp' && segwitAvailable\.value/.test(sv) && /v-if="showSweep"/.test(sv));
   ok('the address is walked from the chain history, never taken from a stored guess',
     /loadPlainChain\(/.test(sweepWeb) && /nextReceiveAddress\(/.test(sweepWeb) && /api\.getPlainPreview/.test(sweepWeb));
   ok('the web steps past an address another tab already uses', /otherTabs\.value/.test(sweepWeb) && /taken\.has/.test(sweepWeb));
@@ -212,7 +218,7 @@ console.log('sweep to SegWit');
       /async function applySnap\([^)]*\) \{\s*restoringDraft = true\s*sweeping\.value = false/.test(sv));
   const sweepPhone = fnBody(ss, 'const sweepToSegwit = useCallback');
   ok('the phone has the Sweep to SegWit button, on the Silent Payments side only',
-    /onPress=\{sweepToSegwit\}/.test(ss) && /source === 'sp' && canSweepSegwit/.test(ss));
+    /onPress=\{sweepToSegwit\}/.test(ss) && /source === 'sp' && canSweepSegwit/.test(ss) && /sourceRow[\s\S]{0,1800}onPress=\{sweepToSegwit\}/.test(ss));
   ok('the phone walks the chain for the address and picks from the coins it lists',
     /loadPlainChain\(/.test(sweepPhone) && /nextReceiveAddress\(/.test(sweepPhone) && /utxos\.map\(utxoKey\)/.test(sweepPhone));
   ok('the phone amount follows the fee while sweeping',

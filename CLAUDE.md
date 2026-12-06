@@ -4440,6 +4440,21 @@ and the slider's *All N* button sets the raw total, which cannot be sent (the fe
   wrapper span (`.tip`), because a disabled button shows no tooltip. **Needs the SegWit account key** on the
   device, and says *"Keys must be recovered first."* without it; it is not offered otherwise. It sweeps ONE
   pocket (Silent Payments); SegWit coins are left where they are.
+- **The card was thrown out the same day (2026-12-06, *"sweep to segwit button and card are really amateurish
+  looking.. have a button next to SP segwit.. there should be a tiny text that explains that all the SP coins get
+  moved into unused Segwit address where coins are safe about unlikely quantum attack"*).** There is **no card
+  and no hover any more**: **Sweep to SegWit** is an outlined accent-colour button in the same row as the
+  *Silent Payments / SegWit* pocket buttons, and one 11px line under the row says: *"Moves all Silent Payments
+  coins to an unused SegWit address, whose public key is not exposed: safe from an unlikely quantum attack."*
+  (`SWEEP_EXPLAINER`, the same words on both clients; the phone shows it as the same tiny line, so the phone
+  addition below is now simply the design). On the phone the chips and the button share a wrapping row, and the
+  row is now shown when only the sweep applies (a wallet with SegWit keys and no SegWit coins yet, which is the
+  usual case for it). The note becomes the error text when there is one.
+- **The quantum wording is the user's claim, softened by me to what is true of the mechanism:** an unused
+  P2WPKH address has published only a hash of its key, so there is no public key on chain to attack until it is
+  spent; a Silent Payments (taproot) output carries its key. What it does **not** say: that the SegWit coins stay
+  safe once the address is spent from or reused (the key is then exposed), or that the sweep transaction itself
+  (which spends taproot coins) hides anything. Those are not in the UI; do not tighten the line into a promise.
 - **A phone has no hover, so the phone shows the same sentence as a dim line under the button** (it becomes the
   error text when there is one). **That is my substitution, not the user's**: if the line is unwanted, deleting
   it leaves the button and the `accessibilityHint`.

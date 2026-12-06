@@ -1372,6 +1372,19 @@ console.log('a passphrase that opens nothing refuses the save');
       'a warning after the download is not a refusal');
   }
 
+  // THE WEB REFUSES A SAVE WHEN NO SEED PHRASE IS STORED (2026-12-07). The
+  // keys-only file is no longer written from the browser: there is nothing to
+  // verify the passphrase against, so it is restore-only for such a wallet.
+  {
+    const refuse = WEB.indexOf("w.reason === 'none'");
+    ok('the web refuses to save when the vault holds no seed phrase',
+      refuse >= 0 && /Seed phrase is not stored\. Add it under/.test(WEB));
+    ok('and refuses BEFORE writing anything',
+      refuse >= 0 && refuse < WEB.indexOf('encryptBackup('));
+    ok('the "Saved, but … has no seed phrase" ending is gone',
+      !/has no seed phrase/.test(WEB));
+  }
+
   // AND IT IS EXERCISED, because the interesting half is what it lets
   // through. collectWalletKeys is the web's half and imports cleanly.
   const { collectWalletKeys } = await import('../src/services/walletBackup.ts');
@@ -1402,14 +1415,15 @@ console.log('a passphrase that opens nothing refuses the save');
     wrong.noSeed.length === 1 && wrong.noSeed[0].reason === 'passphrase',
     'this is the state the screens refuse on');
 
-  // 2. A browser holding NO phrases: nothing was checkable, so nothing can be
-  //    concluded about what was typed — this file must still save. It is the
-  //    older wallet's keys-only backup and always was.
+  // 2. A browser holding NO phrases: nothing was checkable, so the service
+  //    reports 'none' and not 'passphrase'. The web modal now REFUSES the save
+  //    on 'none' (2026-12-07), pinned above; the service still tells the two
+  //    apart because they need different messages.
   const none = await run([w1], {}, 'WRONG');
   ok('a wallet with no stored phrase does not look like a wrong passphrase',
     Object.keys(none.seeds).length === 0 &&
     none.noSeed.length === 1 && none.noSeed[0].reason === 'none',
-    'refusing here would stop an older wallet backing up at all');
+    'the two reasons stay distinct');
 
   // 3. NOT A CASE THIS PRODUCT PRODUCES, and it is here anyway. An account
   //    holds ONE wallet: the server's max_wallets_per_user defaults to 1 per

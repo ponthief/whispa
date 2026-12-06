@@ -4560,6 +4560,23 @@ baseline, and the drawing has about 2.4 units of tail below the B's own baseline
 so the sign may stand a touch high beside the letters. If it looks raised, the
 fix is a smaller size or a bottom offset in `BrandText`, not a different drawing.
 
+## The web will not save a backup without a stored seed phrase (2026-12-07)
+
+Reported as *"if user doesn't have seed phrase in web app and tries to backup he is allowed to but there is no way
+to verify seed phrase.. there is an error: saved, but username has no seed phrase... that is wrong.. if user has
+recovered keys with seed phrase and passphrase they should be stored.. if not he shouldn't be allowed to save only
+restore"*. **This reverses the keys-only web file** ("the case it must not refuse is a browser holding no phrases",
+under "The backup IS a wallet backup"): `BackupModal.vue`'s save now refuses, before anything is written, when
+`collectWalletKeys` reports a wallet with reason `none`, saying **"Seed phrase is not stored. Add it under ⚙ → Seed
+phrase, then save the backup."** and the *"Saved, but … has no seed phrase"* ending is gone. Restore is untouched.
+**The second half of the report was already true**: Recover Keys derives, checks against the wallet's own address
+and calls `auth.saveSeed`, so a wallet recovered with phrase and passphrase has its phrase stored. The refusal
+reaches only a wallet whose phrase was never typed in here (made in the browser before it kept phrases, or restored
+from a keys-only file), and its way out is the *Seed phrase* entry under the card's menu, which checks the words
+against the wallet. **Know what that costs:** such a wallet can no longer be backed up from the browser at all until
+its words are entered, and that is the user's choice. `collectWalletKeys` still reports `none` and `passphrase`
+apart; `check:backup` pins the refusal and its order. **Not driven in Chromium**, source and service level only.
+
 ## It is a native SegWit address, and calling it "Plain" said nothing
 
 Renamed on 2026-10-05, in both clients. "Plain" named it by what it is *not*,

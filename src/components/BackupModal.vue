@@ -198,6 +198,22 @@ async function doSave() {
       say('Incorrect passphrase.', 'error')
       return
     }
+    // NO STORED SEED PHRASE, NO SAVE (2026-12-07, on the user's instruction:
+    // "if user doesn't have seed phrase in web app and tries to backup he is
+    // allowed to but there is no way to verify seed phrase.. if not he
+    // shouldn't be allowed to save only restore"). This reverses the
+    // keys-only file the comment above calls the older wallet's backup: with
+    // no phrase there is nothing to check the typed passphrase against, so the
+    // file would be sealed under a secret nobody verified and restore to a
+    // wallet that cannot show its words. Refused BEFORE anything is written.
+    // Restore is untouched. Recover Keys already stores the phrase it checked,
+    // so this reaches only a wallet whose phrase was never typed in here.
+    const noWordsStored = noSeed.filter(w => w.reason === 'none')
+    if (noWordsStored.length) {
+      say('Seed phrase is not stored. Add it under ' +
+        '⚙ → Seed phrase, then save the backup.', 'error')
+      return
+    }
     const withKeys = refs.map(w => ({
       ...w,
       ...(keys[w.id] ? { keys: keys[w.id] } : {}),
@@ -252,11 +268,8 @@ async function doSave() {
       // odd one out rather than reporting a wholly wrong passphrase after
       // the fact — that case is refused above, before anything is written.
       const bad = failedOnPassphrase
-      noWords = bad.length
-        ? `Saved. ${bad.map(w => w.title).join(', ')}: that passphrase does not ` +
-          'match, so its seed phrase was left out of the file.'
-        : `Saved, but ${noSeed.map(w => w.title).join(', ')} has no seed phrase ` +
-          'stored here to put in it. Add it under ⚙ → Seed phrase.'
+      noWords = `Saved. ${bad.map(w => w.title).join(', ')}: that passphrase does not ` +
+        'match, so its seed phrase was left out of the file.'
     }
   } catch (e) {
     say(e?.message || 'Could not save the backup.', 'error')

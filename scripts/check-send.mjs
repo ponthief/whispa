@@ -129,6 +129,13 @@ console.log('the Send page builds several transactions at once, and a coin is in
   ok('the chain picker keeps a tab that has something in it',
     /if \(tabHasContent\.value\) return newTab\(s\)/.test(sv),
     'flipping it used to wipe the build');
+  ok('a ticked coin or a typed recipient alone does not make the picker open another tab',
+    (() => {
+      const body = (sv.match(/const tabHasContent = computed\(\(\) =>([\s\S]*?)\n\)/) || [])[1] || '';
+      return body.includes('amount.value') && body.includes('txResult.value') && body.includes('broadcastDone.value') &&
+        !/selectedInputCount|selectedSegwit|recipient/.test(body);
+    })(),
+    'reported 2026-12-07: ticking a SegWit coin and pressing SP spawned a tab each time');
   ok('no switching while a build or broadcast is running',
     /const tabsLocked = computed\(\(\) => tabBusy\.value \|\| building\.value \|\| broadcasting\.value\)/.test(sv) &&
       /if \(id === activeTabId\.value \|\| tabsLocked\.value\) return/.test(sv),

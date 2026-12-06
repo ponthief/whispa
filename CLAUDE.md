@@ -4477,6 +4477,21 @@ and the slider's *All N* button sets the raw total, which cannot be sent (the fe
 - **Not verified:** the phone screen on a device (typechecked, linted and pinned by `check:send`), and a real
   broadcast of a sweep: the stub went as far as the amount and the selection, not Build, signing or the network.
 
+### The pocket picker opened a tab for every flip (2026-12-07)
+
+Reported as *"on a Send page in web, there is only Tx1 tab.. selecting check box for Segwit and then clicking
+on SP tab opens a new tab.. user can unnecessarily open many tabs"*. `tabHasContent` (which decides whether the
+*Silent Payments / SegWit* picker changes the tab in place or keeps it and opens another) counted **a ticked
+coin and a typed recipient**, so one tick and one flip made Tx 2, and a few made a row. It now counts only **a
+typed amount, a built transaction or a sent one**. A selection is a few taps to redo and the flip already
+clears it; a recipient is not touched by the flip (only the selection and the amount are reset), so neither is
+lost. **Know what that costs:** ticking coins and then flipping the pocket drops those ticks where it used to
+park them in the first tab and open a second one. Driven in Chromium against the built app: three tick-and-flip
+rounds leave one tab; a recipient alone leaves one tab and keeps the recipient; a typed amount still opens a
+second tab and lands on SegWit. `check:send` pins that the rule names the amount, the build and the broadcast
+and none of the selection, the recipient or the SegWit picks. The Sweep to SegWit button is unaffected: it sets
+an amount, so a flip after it still keeps the planned sweep in its own tab.
+
 ## The Bitcoin sign is drawn, and BitMail starts with it
 
 Asked for 2026-11-15 (*"in web app there is not a single page with Bitcoin

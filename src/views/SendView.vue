@@ -1204,13 +1204,18 @@ async function closeTab(id) {
   } finally { tabBusy.value = false }
 }
 
-// Does this tab hold anything worth keeping? An empty one is changed in place
-// when the chain picker is used; one with a recipient, an amount, coins or a
-// built transaction is KEPT, and the picker opens a new tab instead.
+// Does this tab hold anything worth keeping? Used by the pocket picker: a tab
+// without it is changed in place, one with it is KEPT and the picker opens a new
+// tab instead.
+//
+// A TYPED AMOUNT, A BUILT TRANSACTION OR A SENT ONE count; a ticked coin and a
+// recipient do NOT. Reported 2026-12-07: with only Tx 1 open, ticking a SegWit coin
+// and then pressing the SP button opened a second tab, and a few presses made a
+// row of them. A selection is a few taps to redo and flipping already clears it;
+// a recipient survives the flip untouched (only the selection and the amount are
+// reset), so neither is lost by changing the pocket in place.
 const tabHasContent = computed(() =>
-  !!recipient.value.trim() ||
   (amount.value !== null && amount.value !== undefined && amount.value !== '') ||
-  selectedInputCount.value > 0 ||
   !!txResult.value || !!broadcastDone.value,
 )
 function pickSource(s) {

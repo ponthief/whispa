@@ -4560,6 +4560,20 @@ baseline, and the drawing has about 2.4 units of tail below the B's own baseline
 so the sign may stand a touch high beside the letters. If it looks raised, the
 fix is a smaller size or a bottom offset in `BrandText`, not a different drawing.
 
+### The sweep line waits for the click, and a built transaction can be discarded (2026-12-07)
+
+Reported as *"text for Sweep to Segwit covers all 3 buttons.. should only appear when user clicks on the button..
+if tnx built and ready for broadcast user has no way of clearing it and has to build Tx2"*. **The line under the
+pocket row** (*"Moves all Silent Payments coins…"*) **is shown only while a sweep is in force** (`sweeping`), or as
+the error text; before the click there is nothing under the row. Editing the amount, the coins or the pocket ends
+the sweep and takes the line with it, which is a reading of "only when user clicks": it does not stay after the
+sweep has been abandoned. **The Built Transaction card has a Discard button** (`discardBuilt`): it drops the built
+transaction and keeps what was typed and picked, so the form can be edited and built again. Before it, the only
+ways out were changing an input (the watcher clears the build) or opening a second tab. **Know what that costs:**
+nothing on screen says before the click what Sweep to SegWit does; the hover/line explaining it is gone until
+pressed. Driven in Chromium for the line (absent, present after click, gone after a hand edit); Discard is
+source-pinned by `check:send` and **not clicked in a browser**, since a build needs signing.
+
 ## The web will not save a backup without a stored seed phrase (2026-12-07)
 
 Reported as *"if user doesn't have seed phrase in web app and tries to backup he is allowed to but there is no way

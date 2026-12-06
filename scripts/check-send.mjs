@@ -196,7 +196,7 @@ console.log('sweep to SegWit');
     !/sweepAll|Sweep all/.test(sv) && !/sweepAll|Sweep all/.test(ss));
   ok('the web puts the button in the pocket-picker row, and says why in one tiny line',
     /pickSource\('segwit'\)[\s\S]{0,400}class="btn btn-sm btn-ghost sweep-btn"/.test(sv) &&
-      /class="text-dim sweep-note">\{\{ sweepNote \|\| SWEEP_EXPLAINER \}\}/.test(sv) &&
+      /v-if="showSweep && \(sweepNote \|\| sweeping\)" class="text-dim sweep-note">\{\{ sweepNote \|\| SWEEP_EXPLAINER \}\}/.test(sv) &&
       /\.sweep-note \{[^}]*font-size: 11px/.test(svRaw));
   ok('the explainer names the unexposed key and the quantum attack, on both clients',
     /public key is[\s\S]{0,40}not exposed[\s\S]{0,40}unlikely quantum attack/.test(sv.replace(/['+\s]+/g, ' ')) &&
@@ -247,6 +247,16 @@ console.log('the dust field refuses a negative');
   ok('the ceiling is the server\'s 10,000, as on the phone',
     /MAX_DUST = 10000/.test(dm) && /value > MAX_DUST/.test(dm) && /Maximum is 10,000 sats\./.test(dm));
   ok('the field stops the minus and exponent keys', /\['-', '\+', 'e', 'E', '\.'\]\.includes\(e\.key\)/.test(dm));
+}
+
+console.log('a built transaction can be discarded, and the sweep line waits for the click');
+{
+  const sv = read('src/views/SendView.vue');
+  ok('the built card has a Discard that drops the build and keeps the form',
+    /@click="discardBuilt">✕ Discard/.test(sv) &&
+      /function discardBuilt\(\) \{\s*txResult\.value = null; segwitBuilt\.value = null/.test(sv));
+  ok('the sweep explainer is not shown until the button has been pressed',
+    !/v-if="showSweep" class="text-dim sweep-note"/.test(sv));
 }
 
 console.log('a pasted address cannot squeeze the coin list');

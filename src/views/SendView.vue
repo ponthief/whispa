@@ -883,6 +883,16 @@ function reset() {
   persistDraft()
 }
 
+// Throw away a built transaction without broadcasting it. The form keeps what
+// was typed and picked, so it can be edited and built again; without this the
+// only ways out of a built transaction were to change an input or to open a
+// second tab.
+function discardBuilt() {
+  txResult.value = null; segwitBuilt.value = null; segwitChange.value = null
+  broadcastError.value = null; buildError.value = null; showConfirm.value = false
+  persistDraft()
+}
+
 function copyText(t) { navigator.clipboard.writeText(t).catch(() => {}) }
 
 // Paying this wallet's own address. Easy to do by accident, and it costs a fee
@@ -1388,7 +1398,8 @@ onBeforeUnmount(() => { if (scanWatchTimer) clearInterval(scanWatchTimer) })
          opens a new tab rather than throwing it away.
          Beside the two: SWEEP TO SEGWIT, on the Silent Payments side only. It
          was a highlighted card of its own and read as an advert; it belongs with
-         the choice of pocket, and the reason is one tiny line under the row. -->
+         the choice of pocket, and the reason is one tiny line under the row,
+         shown only once the button has been pressed. -->
     <div v-if="segwitAvailable || source === 'segwit'" style="margin-bottom:20px">
       <div class="flex gap-2" style="flex-wrap:wrap;align-items:center">
         <button class="btn btn-sm" :class="source === 'sp' ? 'btn-primary' : 'btn-ghost'"
@@ -1400,7 +1411,7 @@ onBeforeUnmount(() => { if (scanWatchTimer) clearInterval(scanWatchTimer) })
           {{ sweepBusy ? 'Finding an unused address…' : '→ Sweep to SegWit' }}
         </button>
       </div>
-      <p v-if="showSweep" class="text-dim sweep-note">{{ sweepNote || SWEEP_EXPLAINER }}</p>
+      <p v-if="showSweep && (sweepNote || sweeping)" class="text-dim sweep-note">{{ sweepNote || SWEEP_EXPLAINER }}</p>
     </div>
 
     <!-- A Tango undone: a share selected with change, from any round. Top of
@@ -1496,6 +1507,7 @@ onBeforeUnmount(() => { if (scanWatchTimer) clearInterval(scanWatchTimer) })
           </div>
           <div class="flex gap-2">
             <button class="btn btn-ghost btn-sm" @click="copyText(txResult.tx_hex)">⎘ Copy Hex</button>
+            <button class="btn btn-ghost btn-sm" @click="discardBuilt">✕ Discard</button>
             <button class="btn btn-success" @click="showConfirm = true">↗ Broadcast</button>
           </div>
           <div v-if="broadcastError" class="alert alert-error">⚠ {{ broadcastError }}</div>

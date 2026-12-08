@@ -402,6 +402,16 @@ clients use a bearer token) and `POST /api/v1/account` at any status. See
 reaches LNbits**, so once Caddy answers it 404 it is in Caddy's access log and
 not LNbits'; that is the intended order, close first and ban second.
 
+## The LNbits settings behind this (2026-12-08)
+
+The allow-list above does not depend on a setting; these are the ones behind it. With
+**"Allow creation of new users" off**, core `/auth/register` and `POST /api/v1/account` refuse
+everyone, and **WhiSPa signup still works** (tested on the instance): it calls LNbits' low-level
+`create_account`, which does not read the setting. Also set **"Require user activation"
+(invitation codes) on** and the **"User ID only" auth method off**, so turning the first back on does
+not reopen anonymous creation. Read from LNbits `main`, not the deployed version. Full account in
+CLAUDE.md, "The LNbits settings that close it".
+
 ## What is deliberately not here
 
 **Requiring `X-Thrilla-Client` at the proxy.** It would raise the cost of

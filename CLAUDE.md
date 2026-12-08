@@ -4412,6 +4412,40 @@ stay here is the shape of it.
   (`tests/test_fail2ban_filter.py`). It never banned because a 401 on a core path
   matched none of the scanner-path patterns. **Not run against a real fail2ban.**
 
+### The LNbits settings that close it, and WhiSPa signup does not need "allow new accounts" (2026-12-08)
+
+Asked after attacks continued (*"new users are created without email and they try to drain ln
+node.. we have to enable allow creation of new users for whispa.. can something be done"*). **WhiSPa
+does not need that setting, and it was turned off and signup tested on the instance the same day: a
+new user registered and its LN wallet was there** (the user's own check). Read from LNbits `main` on
+GitHub, **not from the deployed version**: `_create_verified_account` calls the low-level
+`create_account`, which checks neither "allow new accounts" nor activation. Only core
+`POST /api/v1/auth/register` and `POST /api/v1/account` do, and no client of ours calls either.
+The wallet is not made at signup: `get_user_from_account` creates it on first read, which is the
+`GET /api/v1/wallets` both clients make after sign-in, so a user who has not signed in yet shows none on
+LNbits' Users page.
+
+The settings, none of which are in this repo:
+
+- **Allow creation of new users: off.** Both core doors then refuse everyone.
+- **Require user activation (invitation codes): on**, so that if the first is ever turned back on, core
+  registration and `/api/v1/account` need a code. WhiSPa's path bypasses the check, so signup is unaffected.
+- **"User ID only" auth method: off.** It gates anonymous account creation and `usr=` login; no client of
+  ours uses it (grepped both repos).
+- **The Caddy allow-list on every host that proxies `/api/`** stays the layer that does not depend on a
+  toggle. The signet and `lnbits.` hosts are still not in this repo.
+- **Limit what a junk account can reach on the node:** empty `lnbits_user_default_extensions` (siLNt
+  enables them for every new user), disable extensions nothing uses, and fund LNbits from a node or
+  channel holding only what Tango change payouts need. A new wallet has no balance, so draining goes
+  through an extension or an exploit, not the wallet.
+
+**Know what it costs, and what is not verified:** with "allow new accounts" off, an operator cannot
+create users from LNbits' own register page either; the Users page is the way. **If registration fails
+with it off**, `grep -i 'Account creation\|register' lnbits.log` names the check that refused (a non-empty
+`lnbits_allowed_users` or a `lnbits_max_users` cap would also do it). Not built: a siLNt startup warning
+when new accounts are allowed with activation off or user-ID-only on, and a fail2ban pattern for
+`POST /api/v1/auth/register` in Caddy's access log. The existing junk accounts still need deleting.
+
 ## Sweep to SegWit, a SegWit empty state, and a dust field that took a negative (2026-12-05)
 
 Asked as *"No coins on Segwit chain yet text is nonsense!.. just replace it with None.. setting

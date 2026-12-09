@@ -167,7 +167,7 @@ async function sendContactRequest() {
 async function approveContact(c) {
   try {
     await api.payjoinContactApprove(auth.inkey, c.id)
-    pushToast('Connected.', { type: 'success' })
+    pushToast('Partner added.', { type: 'success' })
     await loadContacts(); await loadPartners()
     refreshTangoWatch()   // the nav badge and banner count requests too
   } catch (e) { pushToast(e.detail || e.message || 'Failed.', { type: 'error' }) }
@@ -181,13 +181,13 @@ async function declineContact(c) {
 }
 async function removeContact(c) {
   if (!confirm(
-    'Remove this connection? Any unfinished Tango with them is cancelled and ' +
+    'Remove this partner? Any unfinished Tango with them is cancelled and ' +
     'both sides get their coins back. Nothing already broadcast is affected, ' +
-    'and this does not touch another network\u2019s connections.',
+    'and this does not touch another network\u2019s partners.',
   )) return
   try {
     await api.payjoinContactRemove(auth.inkey, c.id)
-    pushToast('Connection removed. Any unfinished Tango with them is off.',
+    pushToast('Partner removed. Any unfinished Tango with them is off.',
       { type: 'success' })
     await loadContacts(); await loadPartners()
     // Removing a connection cancels its unfinished rounds server-side, so the
@@ -511,6 +511,10 @@ const postDenom = ref(0)
 const postAffordable = computed(() => board.canPost(boardData.value, postDenom.value))
 const postPieces = ref(2)
 const postVisibility = ref('connections')
+// A proposal to partners needs a partner to see it, so with none the choice is
+// Public and the Partners chip is disabled. The server refuses the other too.
+const hasPartners = computed(() => partners.value.length > 0)
+const postVis = computed(() => (hasPartners.value ? postVisibility.value : 'anyone'))
 const postingOffer = ref(false)
 const offerId = ref('')              // set while the CJ form answers an offer
 const offerTarget = ref(null)
@@ -554,7 +558,7 @@ const postBlocked = computed(() => {
   if (b.enabled === false) return 'The board is switched off right now.'
   // A ban is from strangers: a proposal to partners is still allowed.
   if (b.suspended_for > 0) {
-    if (postVisibility.value !== 'anyone') return ''
+    if (postVis.value !== 'anyone') return ''
     const left = board.secondsLeft(b.now + b.suspended_for, b.now, boardFetchedAt.value, nowMs.value)
     if (left > 0) {
       return board.bannedLine(left)
@@ -619,7 +623,7 @@ async function postOffer() {
       wallet_id: selectedWallet.value,
       denom_sats: postDenom.value,
       pieces: postPieces.value,
-      visibility: postVisibility.value,
+      visibility: postVis.value,
     })
     pushToast('Proposed.', { type: 'success' })
     await loadBoard()
@@ -1091,7 +1095,7 @@ function expiresIn(r) {
           <div v-else class="field">
             <label class="text-dim text-xs">Partner</label>
             <select class="input" v-model="partnerName">
-              <option value="">Select from your connections…</option>
+              <option value="">Select from your partners…</option>
               <option v-for="p in partners" :key="p.user_id" :value="p.username">
                 {{ partnerDisplay(p) }}
               </option>
@@ -1108,7 +1112,7 @@ function expiresIn(r) {
           </div>
 
           <div class="field">
-            <label class="text-dim text-xs">Coins out</label>
+            <label class="text-dim text-xs">Coinjoin into</label>
             <select class="input tg-sel" v-model.number="pieces" :disabled="!!offerTarget">
               <option :value="1">1 coin — low anonymity, cheapest in fees</option>
               <option :value="2">2 coins — medium anonymity, costs more</option>
@@ -1203,7 +1207,7 @@ function expiresIn(r) {
             </div>
           </div>
           <div class="of-field">
-            <label class="text-dim text-xs">Number of coins to come out</label>
+            <label class="text-dim text-xs">Coinjoin into</label>
             <div class="piece-tiers">
               <button v-for="n in (boardData?.pieces || [1, 2, 3])" :key="n" type="button"
                       class="piece-tier" :class="{ active: postPieces === n }"
@@ -1213,13 +1217,16 @@ function expiresIn(r) {
             </div>
           </div>
           <div class="of-field">
-            <label class="text-dim text-xs">Who can see it</label>
+            <label class="text-dim text-xs">Tango with</label>
             <div class="of-chips">
-              <button v-for="v in (boardData?.visibilities || ['connections', 'anyone'])" :key="v" type="button"
-                      class="of-chip" :class="{ active: postVisibility === v }"
-                      @click="postVisibility = v">{{ board.visibilityLabel(v) }}</button>
+              <span v-for="v in (boardData?.visibilities || ['connections', 'anyone'])" :key="v" class="tip"
+                    :title="v === 'connections' && !hasPartners ? 'Add Partners first.' : ''">
+                <button type="button" class="of-chip" :class="{ active: postVis === v }"
+                        :disabled="v === 'connections' && !hasPartners"
+                        @click="postVisibility = v">{{ board.visibilityLabel(v) }}</button>
+              </span>
             </div>
-            <p v-if="postVisibility === 'anyone'" class="text-xs text-amber of-hint">
+            <p v-if="postVis === 'anyone'" class="text-xs text-amber of-hint">
               Any WhiSPa wallet user.
             </p>
           </div>
@@ -1298,12 +1305,11 @@ function expiresIn(r) {
         </button>
       </div>
       <div class="card">
-        <div class="card-header">Add a connection</div>
+        <div class="card-header">Add a partner</div>
         <div class="card-body">
           <p class="text-dim text-sm">
             Enter the WhiSPa wallet username of person you want to Tango with.
           </p>
-          <label class="text-dim text-xs" style="display:block; margin-bottom:4px;">Username</label>
           <div class="tg-add-row">
             <input class="input" v-model="newContact" type="text" placeholder="username"
                    autocapitalize="off" autocomplete="off" @keyup.enter="sendContactRequest" />
@@ -1320,7 +1326,7 @@ function expiresIn(r) {
           <div v-for="c in contactsIncoming" :key="c.id" class="tg-req">
             <div class="tg-req-row">
               <div class="text-sm">
-                <b>{{ c.counterparty_username }}</b> wants to connect
+                <b>{{ c.counterparty_username }}</b> wants to be your partner
                 <span class="tg-pill">asking</span>
               </div>
               <div style="display:flex; gap:0.5rem;">
@@ -1353,9 +1359,9 @@ function expiresIn(r) {
       </div>
 
       <div class="card">
-        <div class="card-header">Your connections</div>
+        <div class="card-header">Your partners</div>
         <div class="card-body">
-          <div v-if="!contactsAccepted.length" class="text-dim text-sm">No connections yet.</div>
+          <div v-if="!contactsAccepted.length" class="text-dim text-sm">None yet.</div>
           <div v-for="c in contactsAccepted" :key="c.id" class="tg-req">
             <div class="tg-req-row" style="align-items:center;">
               <div class="text-sm" style="flex:1;">
@@ -1363,7 +1369,7 @@ function expiresIn(r) {
                 <span v-if="c.on_network === false" class="tg-pill">
                   not on {{ wallet?.network }}
                 </span>
-                <span v-else class="tg-pill tg-pill-ok">connected</span>
+                <span v-else class="tg-pill tg-pill-ok">partner</span>
                 <div v-if="c.on_network === false" class="text-xs text-dim">
                   They no longer have a wallet on {{ wallet?.network }}, so a
                   Tango with them cannot be built. Shown so you can see why and

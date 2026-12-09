@@ -450,8 +450,8 @@ console.log('the web Initiate form: selects for coins and fee, and room between 
     /@change="selectFeeTier\(\$event\.target\.value\)"/.test(w3));
   ok('each field of the form has room below it', /\.tg-form > \.field \{ margin-bottom: 1\.4rem; \}/.test(w3));
   ok('a ban from strangers is worded only for a public proposal',
-    /if \(postVisibility\.value !== 'anyone'\) return ''/.test(w3) &&
-    /if \(postVisibility !== 'anyone'\) return '';/.test(fs.readFileSync('src/screens/TangoScreen.tsx', 'utf8')));
+    /if \(postVis\.value !== 'anyone'\) return ''/.test(w3) &&
+    /if \(postVis !== 'anyone'\) return '';/.test(fs.readFileSync('src/screens/TangoScreen.tsx', 'utf8')));
   ok('the Rounds line is one line on the phone',
     /numberOfLines=\{1\}\s*adjustsFontSizeToFit/.test(fs.readFileSync('src/screens/TangoScreen.tsx', 'utf8')));
 }
@@ -485,13 +485,30 @@ console.log('the phone Tango forms use dropdowns, and the empty states are one s
   ok('a Dropdown component exists beside Chips', /export function Dropdown</.test(ui));
   ok('the board form picks amount, coins and visibility from dropdowns',
     (ph2.match(/<Dropdown</g) || []).length >= 5 &&
-    /label="Amount each"/.test(ph2) && /label="Who can see it"/.test(ph2));
+    /label="Amount each"/.test(ph2) && /label="Tango with"/.test(ph2));
   ok('Initiate picks the partner and the coin count from dropdowns, not a list of rows',
-    /label="Partner"/.test(ph2) && /label="Coins out"/.test(ph2) && !/accessibilityRole="radio"/.test(ph2));
+    /label="Partner"/.test(ph2) && /label="Coinjoin into"/.test(ph2) && !/accessibilityRole="radio"/.test(ph2));
   for (const [name, text] of [['phone', ph2], ['web', web2]]) {
     ok(`${name}: no partners reads "Add Tango Partners first."`,
       /Add Tango Partners first\./.test(text) && !/No partners yet/.test(text));
   }
+  // 2026-12-09: wording, and a partners-only proposal needs a partner.
+  for (const [name, text] of [['phone', ph2], ['web', web2]]) {
+    ok(`${name}: "Who can see it" and "Coins out" are gone; Tango with and Coinjoin into stand`,
+      !/Who can see it|Coins out|Number of coins to come out/.test(text) &&
+      /Tango with/.test(text) && /Coinjoin into/.test(text));
+    ok(`${name}: the Partners choice is disabled with no partner, saying "Add Partners first."`,
+      /Add Partners first\./.test(text) && /hasPartners/.test(text));
+    ok(`${name}: with no partner the proposal goes out as Public, never as partners-only`,
+      /hasPartners(\.value)? \? postVisibility(\.value)? : 'anyone'/.test(text) &&
+      !/visibility: postVisibility/.test(text));
+  }
+  ok('web: the Partners page says partner, not connection, and has no Username label',
+    !/Add a connection|Your connections|wants to connect|>connected<|>Username</.test(web2) &&
+    /Add a partner/.test(web2) && /Your partners/.test(web2));
+  ok('phone: the Partners tab says partner, not connection',
+    !/Asking to connect|title="Connected"|title="Add someone"|'connected'/.test(ph2) &&
+    /Your partners/.test(ph2) && /Partner requests/.test(ph2));
   const cardSrc = fs.readFileSync('src/components/TangoPayoutCard.tsx', 'utf8');
   const panelSrc = fs.readFileSync('src/components/TangoPayoutPanel.vue', 'utf8');
   ok('the Lightning change card says only "Currently unavailable." when the server cannot pay',

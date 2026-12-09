@@ -141,6 +141,10 @@ export default function TangoScreen() {
   const [postPieces, setPostPieces] = useState(2);
   const [postVisibility, setPostVisibility] =
     useState<board.OfferVisibility>('connections');
+  // A proposal to partners needs a partner to see it, so with none the choice
+  // is Public and Partners cannot be picked. The server refuses the other too.
+  const hasPartners = people.accepted.some((c) => c.on_network !== false);
+  const postVis: board.OfferVisibility = hasPartners ? postVisibility : 'anyone';
   const [offer, setOffer] = useState<board.TangoOffer | null>(null);
 
   const key = (u: api.Utxo) => `${u.txid}:${u.vout}`;
@@ -462,10 +466,10 @@ export default function TangoScreen() {
         else await api.removeConnection(inkey, c.id);
         setMsg(
           what === 'approve'
-            ? 'Connected. Either of you can propose a Tango now.'
+            ? 'Partner added. Either of you can propose a Tango now.'
             : what === 'decline'
               ? 'Declined.'
-              : 'Connection removed. Any unfinished Tango with them is off.',
+              : 'Partner removed. Any unfinished Tango with them is off.',
         );
         await refreshPeople();
         // Removing a connection cancels its unfinished rounds server-side, so
@@ -490,7 +494,7 @@ export default function TangoScreen() {
         'Either side can. Any unfinished Tango with them is cancelled and ' +
           'both sides get their coins back. Nothing already broadcast is ' +
           'affected, and this does not touch another network\u2019s ' +
-          'connections.',
+          'partners.',
         [
           { text: 'Keep' },
           {
@@ -577,13 +581,13 @@ export default function TangoScreen() {
     if (b.enabled === false) return 'The board is switched off right now.';
     // A ban is from strangers: a proposal to partners is still allowed.
     if (b.suspended_for > 0) {
-      if (postVisibility !== 'anyone') return '';
+      if (postVis !== 'anyone') return '';
       const left = board.secondsLeft(b.now + b.suspended_for, b.now, boardFetchedAt, nowMs);
       return left > 0 ? board.bannedLine(left) : '';
     }
     if (b.can_post === false) return 'Proposing is switched off for this account.';
     return '';
-  }, [boardData, boardFetchedAt, nowMs, postVisibility]);
+  }, [boardData, boardFetchedAt, nowMs, postVis]);
   // Why TAKING is closed right now (backed out of rounds the maker had matched),
   // worded from the server's `take_suspended_for` on the same clock.
   const takeBlocked = useMemo(
@@ -640,7 +644,7 @@ export default function TangoScreen() {
         wallet_id: walletId,
         denom_sats: postDenom,
         pieces: postPieces,
-        visibility: postVisibility,
+        visibility: postVis,
       });
       setMsg('Proposed.');
       await loadBoard();
@@ -650,7 +654,7 @@ export default function TangoScreen() {
     } finally {
       setBusy(null);
     }
-  }, [adminkey, walletId, postDenom, postPieces, postVisibility, loadBoard]);
+  }, [adminkey, walletId, postDenom, postPieces, postVis, loadBoard]);
 
   const doWithdraw = useCallback(
     async (o: board.TangoOffer) => {
@@ -1497,7 +1501,7 @@ export default function TangoScreen() {
               {reachable.length === 0 ? (
                 <Text style={styles.rowMeta}>
                   {people.accepted.length
-                    ? `None of your connections has a wallet on ${network}, so ` +
+                    ? `None of your partners has a wallet on ${network}, so ` +
                       'there is nobody to Tango with here. See Partners.'
                     : 'Add Tango Partners first.'}
                 </Text>
@@ -1517,7 +1521,7 @@ export default function TangoScreen() {
                 />
               )}
               <Dropdown<number>
-                label="Coins out"
+                label="Coinjoin into"
                 options={[1, 2, 3].map((n) => ({
                   key: n,
                   label: n === 1 ? '1 coin' : `${n} coins`,
@@ -1590,7 +1594,7 @@ export default function TangoScreen() {
                 }}
               />
               <Dropdown<number>
-                label="Coins out"
+                label="Coinjoin into"
                 options={(boardData?.pieces || [1, 2, 3]).map((n) => ({
                   key: n,
                   label: board.coinsLabel(n),
@@ -1602,17 +1606,25 @@ export default function TangoScreen() {
                 }}
               />
               <Dropdown<board.OfferVisibility>
-                label="Who can see it"
+                label="Tango with"
                 options={(boardData?.visibilities || ['connections', 'anyone']).map(
-                  (v) => ({ key: v, label: board.visibilityLabel(v) }),
+                  (v) => ({
+                    key: v,
+                    label: board.visibilityLabel(v),
+                    disabled: v === 'connections' && !hasPartners,
+                    hint:
+                      v === 'connections' && !hasPartners
+                        ? 'Add Partners first.'
+                        : undefined,
+                  }),
                 )}
-                selected={postVisibility}
+                selected={postVis}
                 onSelect={(v) => {
                   clearNotice();
                   setPostVisibility(v);
                 }}
               />
-              {postVisibility === 'anyone' ? (
+              {postVis === 'anyone' ? (
                 <Text style={styles.warn}>
                   Any WhiSPa wallet user.
                 </Text>
@@ -1721,7 +1733,7 @@ export default function TangoScreen() {
       {tab === 'people' ? (
         <>
           <Group
-            title="Add someone"
+            title="Add a partner"
             footer="Enter the WhiSPa wallet username of person you want to Tango with.">
             <Block>
               <Field
@@ -1738,7 +1750,7 @@ export default function TangoScreen() {
           </Group>
 
           {people.incoming.length ? (
-            <Group title="Asking to connect">
+            <Group title="Partner requests">
               <Block>
                 {people.incoming.map((c) => (
                   <View key={c.id} style={styles.row}>
@@ -1747,7 +1759,7 @@ export default function TangoScreen() {
                       <Text style={styles.rowStatus}>asking</Text>
                     </View>
                     <Text style={styles.rowMeta}>
-                      They want to connect. Accepting lets either of you propose
+                      They want to be your partner. Accepting lets either of you propose
                       a Tango.
                     </Text>
                     <View style={styles.rowActions}>
@@ -1785,7 +1797,7 @@ export default function TangoScreen() {
             </Group>
           ) : null}
 
-          <Group title="Connected">
+          <Group title="Your partners">
             <Block>
               {people.accepted.length === 0 ? (
                 <Text style={styles.rowMeta}>Nobody yet.</Text>
@@ -1795,7 +1807,7 @@ export default function TangoScreen() {
                     <View style={styles.rowHead}>
                       <Text style={styles.rowWho}>{c.counterparty_username}</Text>
                       <Text style={styles.rowStatus}>
-                        {c.on_network === false ? `not on ${network}` : 'connected'}
+                        {c.on_network === false ? `not on ${network}` : 'partner'}
                       </Text>
                     </View>
                     {c.on_network === false ? (

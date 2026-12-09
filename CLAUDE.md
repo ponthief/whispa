@@ -1022,6 +1022,35 @@ A_SIGNED (*"X matched it"* and *"X approved it"* are gone). **Know what that cos
 steps a row says only *Step N of 5*, who it is with and the time left, so the state is carried by
 the step number and which button is there. `check:offers` and `check:signing:display` pin each.
 
+**A proposal to partners needs a partner, and four words changed (2026-12-09:** *"if user is making tango
+proposal for partners but has no partners added he should not be making the proposal.. drop text Who can see it
+and replace it with Tango with.. coins out text is lame.. use coinjoining instead or similar.. disable Partners
+button if no partners and hover over text: Add Partners first.. on Partners page replace word connection with
+partner/s.. drop Username there"*). **The rule:** with no partner the **Partners** choice is disabled and the
+proposal goes out as **Public** (web `postVis`, phone `postVis`: the visibility actually sent, never the stored
+choice), and siLNt `api_tango_offer_post` refuses a partners-only proposal when the user has no accepted connection
+on that network (**400 "Add Partners first."**, asked before the limiter and the board's refusals), so a client that
+does not know is still refused. The web says it as a `.tip` hover on the chip; **the phone has no hover, so the
+disabled option carries the same sentence as its hint inside the Dropdown sheet** (`Dropdown` options gained
+`disabled`). **Words:** the visibility field is **Tango with**, and the coin-count field on both Initiate and New
+proposal is **Coinjoin into** (*Coins out* and *Number of coins to come out* are gone; "Coinjoin into" is my pick for
+"coinjoining or similar", say if another wording was meant). **The Partners page** says partner, not connection:
+*Add a partner*, *Your partners*, *wants to be your partner*, the pill **partner**, *Select from your partners…*,
+the remove confirm and toasts (*Partner added.* / *Partner removed.*), and on the phone *Add a partner*, *Partner
+requests*, *Your partners*. The web's **Username** label is gone (the placeholder and the sentence above the field
+still say username). **The empty list reads "None yet." on the web and "Nobody yet." on the phone**, not "No
+partners yet.", because `check:offers` already holds that phrase out (the Initiate picker says *Add Tango Partners
+first.*, on the user's earlier word). **Know what that costs, and what was left alone:** a proposal to partners that
+was already up when somebody removes their last partner stays up (nothing takes it down); the web decides "has a
+partner" from the payers list (accepted and on this network) and the server from accepted connections, so a partner
+who left the network leaves the chip disabled while the server would still accept; the **banner and toast that say
+"Tango connection request" / "wants to connect"** (`App.vue`, `stores/tangowatch.js`), the route `?tab=connections`,
+the PayJoin page's own *Connections* wording and the phone's *their username* placeholder were **not touched**, since
+the request named the Partners page. `check:offers` pins each. Driven in Chromium against the built signet app with a
+stubbed backend: no partner gives a disabled Partners chip with the hover and a post body of `anyone`; with a partner
+the chip is on by default and the body is `connections`. **Phone not seen on a device**; the siLNt pytest file cannot
+be collected in this container (the pyo3 panic), so the new test's assertions were run by hand against the source.
+
 The Send **Confirm Broadcast** modal's rows had no gap, so a long address ran
 into its *Recipient* label; `.tx-detail-row` in `SendView.vue` now has one, the
 label cannot shrink and the value is right-aligned.

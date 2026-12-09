@@ -285,7 +285,7 @@ export function Dropdown<T>({
   disabled,
 }: {
   label: string;
-  options: { key: T; label: string; hint?: string }[];
+  options: { key: T; label: string; hint?: string; disabled?: boolean }[];
   selected: T | null | undefined;
   onSelect: (key: T) => void;
   placeholder?: string;
@@ -331,11 +331,13 @@ export function Dropdown<T>({
                       setOpen(false);
                       onSelect(opt.key);
                     }}
+                    disabled={opt.disabled}
                     accessibilityRole="radio"
-                    accessibilityState={{ selected: on }}
+                    accessibilityState={{ selected: on, disabled: !!opt.disabled }}
                     style={({ pressed }) => [
                       styles.ddOption,
                       on && styles.chipOn,
+                      opt.disabled && styles.ddDisabled,
                       pressed && styles.chipPressed,
                     ]}>
                     <Text style={[styles.ddOptionText, on && styles.chipTextOn]}>

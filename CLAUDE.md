@@ -3184,12 +3184,15 @@ rendered in the green of a finished job reads as though something already
 succeeded. Prompts and progress are neutral; green is for outcomes.
 
 **A restore re-keys by sp_address, never by the id in the file.** This is the
-bug the objection surfaced. `wallet_id = urlsafe_short_hash()` at create time,
-so deleting a wallet and adding the same seed back gives a new id (see "A
-wallet id does not survive a reinstall"), and `segwitLabels` is keyed
-`walletId -> address -> label`. A restore that trusted the file's id would
-file a whole wallet's labels under an id nothing references: no error, no
-missing file, just labels that never appear again. So the payload carries
+bug the objection surfaced. It was written believing a wallet id changes when
+a wallet is deleted and the same seed added back; **that premise was wrong for
+current code** (see "A wallet id comes from its address"), where the same seed
+gives the same id. The rule stands without it: `segwitLabels` is keyed
+`walletId -> address -> label`, and a restore that trusted the file's id would,
+whenever it differs from the live one, file a whole wallet's labels under an id
+nothing references: no error, no missing file, just labels that never appear
+again. The address is what the same seed always derives, whatever the server
+called the row. So the payload carries
 `wallets[n] = { id, title, network, spAddress }` and `remapWalletIds` matches
 the two sides on the address, which the same seed and passphrase always
 derive. `txLabels` needs none of this — a txid is a fact about the chain.
@@ -4917,12 +4920,39 @@ deliberately (2026-10-06) and is why there is nowhere to put a freeze flag:
 `silnt.utxos` holds the SP wallet's coins and `helpers/plain.py::scan_addresses`
 reads SegWit ones live from Fulcrum, keeping nothing.
 
-## A wallet id does not survive a reinstall
+## A wallet id comes from its address (corrected 2026-12-09)
 
-`wallet_id = urlsafe_short_hash()` at create time, so removing a wallet and
-adding the **same seed** back is a new id for the same wallet. Anything keyed
-on it loses that wallet's past. The user id survives, because the LNbits
-account does.
+**This section used to be titled "A wallet id does not survive a reinstall" and
+said `wallet_id = urlsafe_short_hash()` at create time. That is not what the
+code does.** siLNt `api_wallet_create` sets the id to
+`"sp" + sha256(f"{network}:{sp_address}")[:20]` (`tests/test_route_authorization.py`
+spells the same rule out): **the same seed, on the same network, always gives the
+same id.** The `urlsafe_short_hash()` call a few lines above is overwritten by
+that line, which is the likely source of the old claim (an inference; the note
+never said how it was read). What follows from the real rule:
+
+- **Removing a wallet and re-importing the seed gets the same id back**, so
+  anything keyed on the id lines up with it again. That includes the phone's
+  keychain, which is keyed by wallet id and not by account, and which neither a
+  sign-out nor an account closed elsewhere clears. Seen 2026-12-09: an account was
+  closed on the web, a new account made with the same seed, and the phone found
+  the old keys and showed no Recover Keys. No key came from the server. That
+  behaviour was **left as it is, on the user's word**.
+- **The id is the table's primary key and contains no user**, so on one server an
+  address can belong to one account at a time; a second account importing an
+  address the first still holds would fail on the duplicate id (read from the
+  schema, **not run**). The 2026-11-25 Tango note about *the same seed imported
+  into several accounts* reads as though that were possible, and is not corrected
+  here.
+- **Not known:** when the derivation arrived. siLNt's history starts on 2026-10-03
+  with it already in place, so whether wallets created earlier kept a random id is
+  unestablished, and the incident below is *consistent with* such a wallet but not
+  proven to be one.
+
+What the rest of this section recorded stays true as a record of the mechanisms,
+none of which depended on the id being random: per-wallet data is keyed on the
+wallet, a `tango_rounds` row is shared by two wallets, and `purge_tango_side`
+redacts one side.
 
 Both halves of one bug, reported 2026-10-05 after a mainnet wallet was removed
 and re-added. `list_tango_rounds_for_user` and `_tango_role` were keyed on the

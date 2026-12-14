@@ -4614,7 +4614,7 @@ so a script posting at the API could store a page as a label, and the Add-a-part
 | Saved contact name (either kind) | 40 | 40 in the fields; server only for an SP address |
 | Saved contact recipient | 320 | none |
 | Wallet title | 40 | phone 40, web none, server none |
-| Coin / transaction / address / descriptor label | 60 on the server | web 40 and 32, phone 60, server none |
+| Coin / transaction / address / descriptor label | 60, everywhere | web 40 and 32, phone 60, server none |
 | PayJoin invoice memo | 200 | none |
 | Send memo | 200 | 200, device-only, unchanged |
 | Email (register, forgot, invite) | 254 | none client-side |
@@ -4634,7 +4634,7 @@ repos' numbers are equal (it skips the server half if `../siLNt` is absent). Bot
 their own formats bound and which a prose limit would cut in half; the admin's URL and
 settings fields (operator-only); the login username, which may be an email. **Worth knowing:**
 the coin and address labels are 40 and 32 in the web fields and 60 on the phone and server, so
-the web is stricter than it needs to be; they were left as they were. An account made outside
+the web was stricter than it needed to be; **raised to 60 the same day** (*"make the web coin and address label fields 60 too"*), so all three clients and the server agree. An account made outside
 this app with a username over 32 can no longer be asked to be a partner. The siLNt pytest
 file cannot be collected in this container (the pyo3 panic), so its new tests were run by hand.
 

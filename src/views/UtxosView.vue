@@ -3,6 +3,7 @@ export default { name: 'UtxosView' }
 </script>
 
 <script setup>
+import { LABEL_MAX } from '@/services/textLimits'
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -443,7 +444,7 @@ watch(selectedWallet, () => { loadSegwit() })
                     type="text"
                     v-model="u.labelDraft"
                     placeholder="Label this coin"
-                    maxlength="40"
+                    :maxlength="LABEL_MAX"
                     @keyup.enter="saveLabel(u)"
                     @keyup.escape="cancelEditLabel(u)"
                     ref="labelInput"

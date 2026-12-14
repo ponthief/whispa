@@ -1,5 +1,5 @@
 <script setup>
-import { WALLET_TITLE_MAX } from '@/services/textLimits'
+import { WALLET_TITLE_MAX, LABEL_MAX } from '@/services/textLimits'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -911,7 +911,7 @@ watch(swapCompletedAt, () => {
                       type="text"
                       v-model="addr.labelDraft"
                       placeholder="e.g. Donations"
-                      maxlength="32"
+                      :maxlength="LABEL_MAX"
                       @keyup.enter="saveAddrLabel(w, addr)"
                       @keyup.escape="cancelEditAddrLabel(addr)"
                       v-focus

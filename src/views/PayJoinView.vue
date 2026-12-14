@@ -1,4 +1,5 @@
 <script setup>
+import { LABEL_MAX, INVOICE_MEMO_MAX, USERNAME_MAX, PARTNER_LABEL_MAX } from '@/services/textLimits'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import * as api from '@/api'
@@ -439,7 +440,7 @@ onUnmounted(() => { _stopPoll(); _stopContactPoll() })
           </div>
           <div class="field">
             <label class="text-dim text-xs">Label (optional)</label>
-            <input class="input pj-label-field" v-model="newLabel" placeholder="e.g. Sparrow signet" />
+            <input class="input pj-label-field" v-model="newLabel" placeholder="e.g. Sparrow signet" :maxlength="LABEL_MAX" />
           </div>
           <button class="btn btn-primary" :disabled="importing" @click="importDescriptor">{{ importing ? 'Importing…' : 'Import descriptor' }}</button>
         </div>
@@ -514,7 +515,7 @@ onUnmounted(() => { _stopPoll(); _stopContactPoll() })
           </div>
           <div class="field">
             <label class="text-dim text-xs">Memo (optional)</label>
-            <input class="input pj-memo" v-model="invMemo" placeholder="What's this for?" />
+            <input class="input pj-memo" v-model="invMemo" placeholder="What's this for?" :maxlength="INVOICE_MEMO_MAX" />
           </div>
           <div class="field">
             <label class="text-dim text-xs">Fee rate</label>
@@ -569,7 +570,7 @@ onUnmounted(() => { _stopPoll(); _stopContactPoll() })
           </p>
           <label class="text-dim text-xs" style="display:block; margin-bottom:4px;">Username</label>
           <div class="pj-add-row">
-            <input class="input" v-model="newContact" type="text" placeholder="username" autocapitalize="off" autocomplete="off" />
+            <input class="input" v-model="newContact" type="text" placeholder="username" :maxlength="USERNAME_MAX" autocapitalize="off" autocomplete="off" />
             <button class="btn btn-primary" :disabled="addingContact" @click="sendContactRequest">{{ addingContact ? 'Sending…' : 'Send request' }}</button>
           </div>
         </div>
@@ -601,7 +602,7 @@ onUnmounted(() => { _stopPoll(); _stopContactPoll() })
             </div>
             <div class="pj-label-row">
               <input class="input pj-label-input" v-model="c.label"
-                     placeholder="private label (only you see this)" @keyup.enter="saveLabel(c)" />
+                     placeholder="private label (only you see this)" :maxlength="PARTNER_LABEL_MAX" @keyup.enter="saveLabel(c)" />
               <button class="btn btn-ghost btn-sm" @click="saveLabel(c)">Save</button>
             </div>
           </div>

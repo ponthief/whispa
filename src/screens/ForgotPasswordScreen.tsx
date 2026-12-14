@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as api from '@services/api';
 import { colors } from '@/theme';
+import { EMAIL_MAX } from '../services/textLimits';
 
 const PRIMARY = colors.primary;
 
@@ -75,6 +76,7 @@ export default function ForgotPasswordScreen({ onBackToLogin }: Props) {
               autoComplete="email"
               keyboardType="email-address"
               placeholder="you@example.com"
+              maxLength={EMAIL_MAX}
               placeholderTextColor={colors.faint}
               returnKeyType="go"
               onSubmitEditing={() => canSubmit && onSubmit()}

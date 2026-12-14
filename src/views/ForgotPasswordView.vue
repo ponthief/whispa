@@ -17,6 +17,7 @@
               class="input"
               v-model="email"
               type="email"
+              :maxlength="EMAIL_MAX"
               placeholder="you@example.com"
               autocomplete="email"
               spellcheck="false"
@@ -45,6 +46,7 @@
 </template>
 
 <script setup>
+import { EMAIL_MAX } from '@/services/textLimits'
 import { ref } from 'vue'
 import * as api from '@/api'
 

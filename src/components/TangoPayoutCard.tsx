@@ -58,6 +58,7 @@ import {
   payoutMinimumNote,
 } from '@services/lnAddress';
 import { colors } from '@/theme';
+import { LN_ADDRESS_MAX } from '../services/textLimits';
 
 const PRIMARY = colors.primary;
 
@@ -248,6 +249,7 @@ export default function TangoPayoutCard({
                   setNote(null);
                 }}
                 placeholder={LN_ADDRESS_EXAMPLE}
+                maxLength={LN_ADDRESS_MAX}
                 placeholderTextColor={colors.faint}
                 autoCapitalize="none"
                 autoCorrect={false}

@@ -1,4 +1,5 @@
 <script setup>
+import { USERNAME_MAX, PARTNER_LABEL_MAX } from '@/services/textLimits'
 // Tango, in the browser.
 //
 // Laid out like PayJoinView — the same tab strip, cards, fields, coin tables
@@ -1311,7 +1312,7 @@ function expiresIn(r) {
             Enter the WhiSPa wallet username of person you want to Tango with.
           </p>
           <div class="tg-add-row">
-            <input class="input" v-model="newContact" type="text" placeholder="username"
+            <input class="input" v-model="newContact" type="text" placeholder="username" :maxlength="USERNAME_MAX"
                    autocapitalize="off" autocomplete="off" @keyup.enter="sendContactRequest" />
             <button class="btn btn-primary" :disabled="addingContact" @click="sendContactRequest">
               {{ addingContact ? 'Sending…' : 'Send request' }}
@@ -1380,7 +1381,7 @@ function expiresIn(r) {
             </div>
             <div class="tg-label-row">
               <input class="input tg-label-input" v-model="c.label"
-                     placeholder="private label" @keyup.enter="saveLabel(c)" />
+                     placeholder="private label" :maxlength="PARTNER_LABEL_MAX" @keyup.enter="saveLabel(c)" />
               <button class="btn btn-ghost btn-sm" @click="saveLabel(c)">Save</button>
             </div>
           </div>

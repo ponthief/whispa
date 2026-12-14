@@ -1,4 +1,5 @@
 <script setup>
+import { CONTACT_VALUE_MAX } from '@/services/textLimits'
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -217,6 +218,12 @@ const amount     = ref(route.query.amount ? Number(route.query.amount) : null)
 // turns it off, so the form never keeps a "sweep" the person has since changed.
 const sweeping  = ref(false)
 const sweepNote = ref('')
+// The address the sweep chose. If the recipient stops being it, the transaction
+// is no longer a move to this wallet's own SegWit address, and the person is
+// told so (2026-12-14) rather than left over a note that says it is.
+let sweepAddress = ''
+const sweepEnded = ref(false)
+const SWEEP_ENDED = 'You are no longer sweeping to your own wallet.'
 // A note to yourself, kept on this device (stores/txmemos.js). One per tab.
 const memo       = ref('')
 
@@ -465,6 +472,7 @@ const SWEEP_EXPLAINER =
   'not exposed: safe from an unlikely quantum attack.'
 async function sweepToSegwit() {
   sweepNote.value = ''
+  sweepEnded.value = false
   if (!availableUtxos.value.length) { sweepNote.value = 'Nothing to sweep.'; return }
   const w = wallets.value.find((x) => x.id === selectedWallet.value)
   if (!w) return
@@ -493,6 +501,8 @@ async function sweepToSegwit() {
       address = nextReceiveAddress(xprv, w.network, chain, ahead).address
       if (!taken.has(address)) break
     }
+    sweepAddress = address
+    sweepEnded.value = false
     recipient.value = address
     const ok = new Set(availableUtxos.value.map((u) => `${u.txid}:${u.vout}`))
     utxos.value.forEach((u) => { u.selected = ok.has(`${u.txid}:${u.vout}`) })
@@ -929,6 +939,11 @@ watch(
 // A change to the recipient clears any prior BitMail-resolution result (the
 // warning/block only applies to the exact value that was validated).
 watch(recipient, () => {
+  if (sweeping.value && recipient.value.trim() !== sweepAddress) {
+    sweeping.value = false
+    sweepNote.value = SWEEP_ENDED
+    sweepEnded.value = true
+  }
   bitmailWarning.value = ''
   bitmailInvalid.value = false
   // A new recipient is a new question — neither the old resolution nor the
@@ -1420,7 +1435,7 @@ onBeforeUnmount(() => { if (scanWatchTimer) clearInterval(scanWatchTimer) })
           {{ sweepBusy ? 'Finding an unused address…' : '→ Sweep to SegWit' }}
         </button>
       </div>
-      <p v-if="showSweep && (sweepNote || sweeping)" class="text-dim sweep-note">{{ sweepNote || SWEEP_EXPLAINER }}</p>
+      <p v-if="showSweep && (sweepNote || sweeping)" class="sweep-note" :class="sweepEnded && sweepNote === SWEEP_ENDED ? 'text-amber' : 'text-dim'">{{ sweepNote || SWEEP_EXPLAINER }}</p>
     </div>
 
     <!-- A Tango undone: a share selected with change, from any round. Top of
@@ -1870,7 +1885,7 @@ onBeforeUnmount(() => { if (scanWatchTimer) clearInterval(scanWatchTimer) })
                  field had whatever was left beside two buttons. -->
             <div v-if="editingContact === c.id" class="sc-edit">
               <input class="input mono" v-model="contactDraft"
-                     placeholder="sp1… or name@domain" autocapitalize="off" autocomplete="off" />
+                     placeholder="sp1… or name@domain" :maxlength="CONTACT_VALUE_MAX" autocapitalize="off" autocomplete="off" />
               <button class="btn btn-primary btn-sm" :disabled="savingContactValue || !contactDraft.trim()"
                       @click="saveContactValue(c)">
                 {{ savingContactValue ? 'Saving…' : 'Save' }}

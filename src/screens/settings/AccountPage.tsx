@@ -4,6 +4,7 @@ import * as api from '@services/api';
 import { useAuthStore } from '@stores/authStore';
 import { space } from '@/theme';
 import { Block, Button, Field, Group, InfoRow, Note, Page } from './ui';
+import { EMAIL_MAX } from '../../services/textLimits';
 
 // Who you are signed in as, and the two things you can do about it.
 export default function AccountPage({ onBack }: { onBack: () => void }) {
@@ -75,6 +76,7 @@ export default function AccountPage({ onBack }: { onBack: () => void }) {
               setInviteMsg(null);
             }}
             placeholder="friend@email.com"
+            maxLength={EMAIL_MAX}
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}

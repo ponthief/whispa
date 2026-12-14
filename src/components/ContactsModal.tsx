@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import * as api from '@services/api';
 import { CONTACT_UNVERIFIED, CONTACT_VERIFIED } from '@services/sendWarnings';
 import { colors } from '@/theme';
+import { CONTACT_VALUE_MAX } from '../services/textLimits';
 
 const PRIMARY = colors.primary;
 
@@ -127,6 +128,7 @@ export default function ContactsModal({
                       autoCapitalize="none"
                       autoCorrect={false}
                       placeholder="sp1… or name@domain"
+                      maxLength={CONTACT_VALUE_MAX}
                       placeholderTextColor={colors.faint}
                     />
                     {err ? <Text style={styles.warnNote}>{err}</Text> : null}

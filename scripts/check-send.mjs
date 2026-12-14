@@ -206,7 +206,7 @@ console.log('sweep to SegWit');
     !/sweepAll|Sweep all/.test(sv) && !/sweepAll|Sweep all/.test(ss));
   ok('the web puts the button in the pocket-picker row, and says why in one tiny line',
     /pickSource\('segwit'\)[\s\S]{0,400}class="btn btn-sm btn-ghost sweep-btn"/.test(sv) &&
-      /v-if="showSweep && \(sweepNote \|\| sweeping\)" class="text-dim sweep-note">\{\{ sweepNote \|\| SWEEP_EXPLAINER \}\}/.test(sv) &&
+      /v-if="showSweep && \(sweepNote \|\| sweeping\)" class="sweep-note" :class="sweepEnded && sweepNote === SWEEP_ENDED \? 'text-amber' : 'text-dim'">\{\{ sweepNote \|\| SWEEP_EXPLAINER \}\}/.test(sv) &&
       /\.sweep-note \{[^}]*font-size: 11px/.test(svRaw));
   ok('the explainer names the unexposed key and the quantum attack, on both clients',
     /public key is[\s\S]{0,40}not exposed[\s\S]{0,40}unlikely quantum attack/.test(sv.replace(/['+\s]+/g, ' ')) &&
@@ -245,6 +245,19 @@ console.log('sweep to SegWit');
       /toggleUtxo = useCallback\(\(u: api\.Utxo\) => \{\s*setSweeping\(false\)/.test(ss) &&
       /onChangeText=\{\(t\) => \{\s*setSweeping\(false\);\s*setAmount\(t\.replace/.test(ss) &&
       /onChange=\{\(sats\) => \{\s*setSweeping\(false\)/.test(ss));
+  // A sweep is to this wallet's own unused SegWit address (2026-12-14: "end the sweep
+  // when recipient changes. issue a warning that you are no longer sweeping to own
+  // wallet"). Replacing the recipient by any route ends it and says so.
+  ok('the web ends the sweep when the recipient stops being the swept address, and says so',
+    /let sweepAddress = ''/.test(sv) && /sweepAddress = address\s+sweepEnded\.value = false\s+recipient\.value = address/.test(sv) &&
+      /watch\(recipient, \(\) => \{\s*if \(sweeping\.value && recipient\.value\.trim\(\) !== sweepAddress\) \{\s*sweeping\.value = false\s*sweepNote\.value = SWEEP_ENDED/.test(sv) &&
+      /const SWEEP_ENDED = 'You are no longer sweeping to your own wallet\.'/.test(sv));
+  ok('the phone ends it the same way, whatever sets the recipient',
+    /sweepAddressRef\.current = swept;\s*setRecipient\(swept\)/.test(ss) &&
+      /if \(sweeping && recipient\.trim\(\) !== sweepAddressRef\.current\) \{\s*setSweeping\(false\);\s*setSweepNote\(SWEEP_ENDED\)/.test(ss) &&
+      /const SWEEP_ENDED = 'You are no longer sweeping to your own wallet\.'/.test(ss));
+  ok('the warning is shown in the warning colour on both',
+    /sweepEnded && sweepNote === SWEEP_ENDED \? 'text-amber'/.test(sv) && /sweepNoteWarn/.test(ss));
   ok('the slider module knows nothing about sweeping',
     !/sweep/i.test(read('src/services/sendAmount.ts')));
 }

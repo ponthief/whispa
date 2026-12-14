@@ -167,6 +167,7 @@ function estimateSegwitFee(
 // screen uses to flag a received output as a suspected dust attack.
 const DUST_SATS = 546;
 // Under the sweep button, one tiny line. Same words as the web's SendView.
+const SWEEP_ENDED = 'You are no longer sweeping to your own wallet.';
 const SWEEP_EXPLAINER =
   'Moves all Silent Payments coins to an unused SegWit address, whose public key is ' +
   'not exposed: safe from an unlikely quantum attack.';
@@ -196,6 +197,10 @@ export default function SendScreen() {
   const [sweeping, setSweeping] = useState(false);
   const [sweepNote, setSweepNote] = useState('');
   const [sweepBusy, setSweepBusy] = useState(false);
+  // The address the sweep chose. When the recipient stops being it, the send is
+  // no longer a move to this wallet's own SegWit address, and the screen says so.
+  const sweepAddressRef = useRef('');
+  const [sweepEnded, setSweepEnded] = useState(false);
   // Whether this device holds the SegWit account key, which the sweep needs to
   // derive an address. A keystore read, no network.
   const [canSweepSegwit, setCanSweepSegwit] = useState(false);
@@ -668,6 +673,7 @@ export default function SendScreen() {
   // in both signers, the server twin and the vectors.
   const sweepToSegwit = useCallback(async () => {
     setSweepNote('');
+    setSweepEnded(false);
     if (!wallet || !inkey) return;
     if (!utxos.length) {
       setSweepNote('Nothing to sweep.');
@@ -689,7 +695,9 @@ export default function SendScreen() {
         xprv,
         wallet.network,
       );
-      setRecipient(nextReceiveAddress(xprv, wallet.network, chain, 0).address);
+      const swept = nextReceiveAddress(xprv, wallet.network, chain, 0).address;
+      sweepAddressRef.current = swept;
+      setRecipient(swept);
       setSelected(new Set(utxos.map(utxoKey)));
       setSweeping(true);
     } catch {
@@ -698,6 +706,13 @@ export default function SendScreen() {
       setSweepBusy(false);
     }
   }, [wallet, inkey, utxos]);
+  useEffect(() => {
+    if (sweeping && recipient.trim() !== sweepAddressRef.current) {
+      setSweeping(false);
+      setSweepNote(SWEEP_ENDED);
+      setSweepEnded(true);
+    }
+  }, [recipient, sweeping]);
   useEffect(() => {
     if (!sweeping) return;
     if (estFee <= 0) {
@@ -1465,7 +1480,13 @@ export default function SendScreen() {
                 ) : null}
               </View>
               {showSweep ? (
-                <Text style={styles.sweepNote}>{sweepNote || SWEEP_EXPLAINER}</Text>
+                <Text
+                  style={[
+                    styles.sweepNote,
+                    sweepEnded && sweepNote === SWEEP_ENDED && styles.sweepNoteWarn,
+                  ]}>
+                  {sweepNote || SWEEP_EXPLAINER}
+                </Text>
               ) : null}
             </View>
           ) : null}
@@ -2088,6 +2109,7 @@ const styles = StyleSheet.create({
   sweepBtnBusy: { opacity: 0.6 },
   sweepBtnText: { color: PRIMARY, fontWeight: '600', fontSize: 13 },
   sweepNote: { fontSize: 11, lineHeight: 15, color: colors.muted, marginTop: 6 },
+  sweepNoteWarn: { color: colors.warn },
   // The "Save contact" button beside the contact-label input: taller than actionBtn so
   // it lines up with the input's height.
   inlineSaveBtn: {

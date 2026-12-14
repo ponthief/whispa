@@ -1,4 +1,5 @@
 <script setup>
+import { WALLET_TITLE_MAX } from '@/services/textLimits'
 import { ref, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import * as api from '@/api'
@@ -60,7 +61,7 @@ async function save() {
         <form @submit.prevent="save" style="display:flex;flex-direction:column;gap:14px">
           <div class="field">
             <label>Title</label>
-            <input class="input" v-model="form.title" placeholder="My Wallet" required />
+            <input class="input" v-model="form.title" placeholder="My Wallet" :maxlength="WALLET_TITLE_MAX" required />
           </div>
           <div class="field">
             <label>Born at Height</label>

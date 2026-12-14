@@ -90,6 +90,7 @@ npm run check:payout        # the Tango change payout says what it takes
 npm run check:vue           # a .vue file importing what it calls, and its CSS classes existing
 npm run check:admin         # the payout ledger reports earnings and debts apart
 npm run check:memo          # the Send memo: 200 characters, one line, device-only, in Activity and the backup
+npm run check:limits        # free text has a length limit on both clients, and siLNt's numbers equal theirs
 npm run check:keywire       # signing sends no key: the wire, the callers and the call sites, both clients
 npm run check:sendwatch     # the send watcher polls only what this account sent
 npm run check:spuri         # a BitMail record's SP key is its address's HRP: sp= mainnet, tsp= signet
@@ -4579,6 +4580,63 @@ rounds leave one tab; a recipient alone leaves one tab and keeps the recipient; 
 second tab and lands on SegWit. `check:send` pins that the rule names the amount, the build and the broadcast
 and none of the selection, the recipient or the SegWit picks. The Sweep to SegWit button is unaffected: it sets
 an amount, so a flip after it still keeps the planned sweep in its own tab.
+
+### Replacing the recipient ends a sweep, and free text has a limit (2026-12-14)
+
+Asked as *"end the sweep when recipient changes. issue a warning that you are no
+longer sweeping to own wallet.. in Send request for Add partner on Tango, there is
+no limit on how many chars one can enter for username.. there should be a limit,
+also on the contact being saved.. check the limit on the memo field and other free
+text entry fields"*.
+
+**The sweep.** `sweepToSegwit` remembers the address it chose (`sweepAddress` on the
+web, `sweepAddressRef` on the phone). When the recipient stops being it, by typing, a
+paste, a scan or the contact picker, the sweep ends (the amount stops following the fee)
+and the note under the pocket row reads **"You are no longer sweeping to your own
+wallet."** in the warning colour. It compares the trimmed recipient, so a stray space
+does not end it. **Know what it does not do:** the coins stay ticked and the amount keeps
+its last figure, so the form is an ordinary send of that amount to the new recipient until
+the person edits it; pressing Sweep to SegWit again starts a fresh sweep and clears the
+warning. Driven in Chromium against the built signet app with a stubbed backend (swept
+address, a trailing space does nothing, a replaced recipient shows the amber line and keeps
+the amount, a hand-edited amount stays, a second sweep resets it); **the phone was typechecked,
+linted and pinned by `check:send`, not seen on a device.**
+
+**The audit.** The clients capped a handful of fields and the server capped almost none,
+so a script posting at the API could store a page as a label, and the Add-a-partner field
+(web and phone) took any length. What each field now has, in siLNt `helpers/textlimits.py`
+(the authority) and `src/services/textLimits.ts` (the mirror):
+
+| Field | Limit | Was |
+|---|---|---|
+| Username (Add a partner, Tango and PayJoin; admin board ban) | 32 | none |
+| Partner label (Tango, PayJoin) | 40 | none |
+| Saved contact name (either kind) | 40 | 40 in the fields; server only for an SP address |
+| Saved contact recipient | 320 | none |
+| Wallet title | 40 | phone 40, web none, server none |
+| Coin / transaction / address / descriptor label | 60 on the server | web 40 and 32, phone 60, server none |
+| PayJoin invoice memo | 200 | none |
+| Send memo | 200 | 200, device-only, unchanged |
+| Email (register, forgot, invite) | 254 | none client-side |
+| Lightning address | 320 field, 64 + 253 by regex | regex only |
+| Tango cancel note, BitMail request message and name | 200, 500, 20 | already capped |
+
+The server **refuses** a value over its limit with a sentence ("A label can be up to 60
+characters.") and never cuts it; the username check runs **before the lookup** and tells
+nobody who exists, since no account here has a longer name. A wallet title is held to the
+limit only when it is being CHANGED, so a wallet named before there was one stays editable.
+`tests/test_text_limits.py` pins the routes and the registry; `check:limits` pins every
+field above on both clients, that each file imports the cap it names, and that the two
+repos' numbers are equal (it skips the server half if `../siLNt` is absent). Both controls
+(a removed `maxlength`, a client number moved off the server's) fail it.
+
+**Not capped, on purpose:** addresses, descriptors, PSBTs, seed words and passwords, which
+their own formats bound and which a prose limit would cut in half; the admin's URL and
+settings fields (operator-only); the login username, which may be an email. **Worth knowing:**
+the coin and address labels are 40 and 32 in the web fields and 60 on the phone and server, so
+the web is stricter than it needs to be; they were left as they were. An account made outside
+this app with a username over 32 can no longer be asked to be a partner. The siLNt pytest
+file cannot be collected in this container (the pyo3 panic), so its new tests were run by hand.
 
 ### A pasted address squeezed the coin list to nothing (2026-12-07)
 

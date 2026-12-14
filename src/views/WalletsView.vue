@@ -1,4 +1,5 @@
 <script setup>
+import { WALLET_TITLE_MAX } from '@/services/textLimits'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -1094,7 +1095,7 @@ watch(swapCompletedAt, () => {
 
             <div class="field">
               <label>Title</label>
-              <input class="input" v-model="createForm.title" placeholder="My Wallet" />
+              <input class="input" v-model="createForm.title" placeholder="My Wallet" :maxlength="WALLET_TITLE_MAX" />
             </div>
 
             <!-- Mnemonic input — only in import mode -->

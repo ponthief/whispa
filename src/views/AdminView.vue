@@ -1,4 +1,5 @@
 <script setup>
+import { USERNAME_MAX } from '@/services/textLimits'
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -1230,7 +1231,7 @@ onBeforeUnmount(() => {
                       @click="setBoardBan(b.username, false)">Let back on</button>
             </div>
             <div class="field" style="margin-top:12px;display:flex;flex-direction:row;gap:8px;align-items:center">
-              <input class="input" v-model="boardBanName" placeholder="username"
+              <input class="input" v-model="boardBanName" placeholder="username" :maxlength="USERNAME_MAX"
                      style="max-width:240px" @keyup.enter="setBoardBan(boardBanName, true)" />
               <button class="btn btn-ghost btn-sm" :disabled="!boardBanName.trim()"
                       @click="setBoardBan(boardBanName, true)">Ban from board</button>

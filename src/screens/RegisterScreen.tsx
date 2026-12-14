@@ -17,6 +17,7 @@ import * as api from '@services/api';
 import { useAuthStore } from '@stores/authStore';
 import { useVerifyStore } from '@stores/verifyStore';
 import { colors } from '@/theme';
+import { EMAIL_MAX } from '../services/textLimits';
 
 const PRIMARY = colors.primary;
 
@@ -321,6 +322,7 @@ export default function RegisterScreen({ onBackToLogin }: Props) {
               autoCorrect={false}
               autoComplete="email"
               keyboardType="email-address"
+              maxLength={EMAIL_MAX}
               placeholder="you@example.com"
               placeholderTextColor={colors.faint}
             />

@@ -1,4 +1,5 @@
 <script setup>
+import { LN_ADDRESS_MAX } from '@/services/textLimits'
 // Where a Tango round's change goes, if not into your own wallet.
 //
 // EXTRACTED so the Tango screen and Settings are the same control rather than
@@ -168,7 +169,7 @@ async function forget() {
           <p class="text-sm" style="margin-top:0.75rem;">{{ PAYOUT_PROMPT }}</p>
           <div class="flex gap-2 items-center" style="margin-top:0.5rem; flex-wrap:wrap;">
           <input class="input" style="flex:1; min-width:14rem;" v-model="draft"
-                 :placeholder="LN_ADDRESS_EXAMPLE" autocapitalize="off" autocomplete="off" />
+                 :placeholder="LN_ADDRESS_EXAMPLE" :maxlength="LN_ADDRESS_MAX" autocapitalize="off" autocomplete="off" />
           <button class="btn btn-primary btn-sm" :disabled="busy || !draft.trim()" @click="save">
             {{ busy ? 'Saving…' : 'Save' }}
           </button>

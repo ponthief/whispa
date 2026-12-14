@@ -22,6 +22,7 @@ import { useDrafts } from '@stores/draftStore';
 import TangoPayoutCard from '../components/TangoPayoutCard';
 import { colors, radius, space, type as type_ } from '@/theme';
 import { Block, Button, Chips, Dropdown, Field, Group, Note, Page } from './settings/ui';
+import { USERNAME_MAX, PARTNER_LABEL_MAX } from '../services/textLimits';
 
 // Tango: a two-party mix.
 //
@@ -1740,6 +1741,7 @@ export default function TangoScreen() {
                 value={newPerson}
                 onChangeText={setNewPerson}
                 placeholder="their username"
+                maxLength={USERNAME_MAX}
                 autoCapitalize="none"
                 action="Ask"
                 onAction={askConnect}
@@ -1824,6 +1826,7 @@ export default function TangoScreen() {
                         setLabels((prev) => ({ ...prev, [c.id]: t }))
                       }
                       placeholder="private label"
+                      maxLength={PARTNER_LABEL_MAX}
                       action="Save"
                       onAction={() => saveLabel(c)}
                       actionBusy={busy === c.id}

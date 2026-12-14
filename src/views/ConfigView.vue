@@ -1,4 +1,5 @@
 <script setup>
+import { EMAIL_MAX } from '@/services/textLimits'
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -281,6 +282,7 @@ onMounted(() => {
             style="flex:1 1 220px;min-width:0"
             v-model="inviteEmail"
             type="email"
+            :maxlength="EMAIL_MAX"
             autocomplete="off"
             autocapitalize="off"
             placeholder="friend@email.com"

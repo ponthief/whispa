@@ -1536,6 +1536,28 @@ shape now: an optional label field and the button that says what it does, shown
 only for an address not already saved, falling back to the address as the label.
 `check:send` pins it.
 
+**An SP address needs a name of its own (2026-12-14:** *"when clicked Sweep to Segwit and selected contact that
+is no longer in whispa it populates with the SP address.. contact then got removed from list but stayed on
+screen and was saved again with a long sp address, which in Manage pop up is all mangled up.. should not allow
+saving long sp without nickname for an address"*). **This reverses "falling back to the address as the label"
+for an SP address.** The removed contact's address stayed in the recipient field, so the *Save contact* row came
+back, and with no name typed the address was saved as its own label: a hundred unbroken characters in the Manage
+list. Now an address with no name is refused (**"Give this address a name."**) and the button is disabled until
+one is typed, on the web and the phone; the field reads *Name (e.g. Alice)* for an address and keeps *Label
+(optional…)* for a BitMail, which is short enough to stand in for its own name and still does. **siLNt is the
+authority** (`contact_label_problem` in `crud.py`, called by `create_sp_contact` and `update_sp_contact_label`):
+an SP contact's name is required and at most 40 characters (what both fields already capped), which is also
+what keeps an address, over a hundred, from passing as a name; a rename to nothing is refused the same way. The
+Manage list's name also wraps now (`.sc-name`), because contacts **saved before this keep their address as the
+name** and are not repaired: they show wrapped rather than mangled, and *Remove* and saving again with a name
+is the fix. **Not changed, and worth knowing:** *Sweep to SegWit* stays in force after the recipient is replaced
+from the contact picker, so its explanatory line can sit over somebody else's address; the report's first half
+(picking a contact after a sweep) was read as ordinary behaviour, not a bug. `check:send` pins both clients; the
+siLNt pytest file cannot be collected in this container (the pyo3 panic), so its new tests' assertions were run
+by hand against the source. Driven in Chromium against the built signet app with a stubbed backend: no name
+disables Save with the address in the field, a name enables it and posts `{label, value}`, a BitMail needs none,
+and a 110-character label wraps inside the Manage row with no horizontal scroll. **Phone not seen on a device.**
+
 ## Stealth mode hides an icon, not an app
 
 Added 2026-10-31. The home screen can show a **Calculator** or **Notes** icon

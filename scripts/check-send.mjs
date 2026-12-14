@@ -164,9 +164,19 @@ console.log('the Send page builds several transactions at once, and a coin is in
     'a button called Save contact must be the one that saves');
   ok('the button that says Save contact is the one wired to onSaveContact',
     /onPress=\{onSaveContact\}[\s\S]{0,260}★ Save contact/.test(ss));
-  ok('the label is optional and falls back to the address, as on the web',
+  ok('the label is optional only for a BitMail; an address needs a name (2026-12-14)',
     /createContact\(inkey, contactLabel\.trim\(\) \|\| value, value\)/.test(ss) &&
-      /Label \(optional/.test(ss));
+      /Label \(optional/.test(ss) &&
+      /!value\.includes\('@'\) && !contactLabel\.trim\(\)/.test(ss) &&
+      /disabled=\{savingContact \|\| !!chainWarning \|\| needsContactName\}/.test(ss));
+  {
+    const sv = read('src/views/SendView.vue');
+    ok('web: saving an address with no name is refused, and the button says so',
+      /!v\.includes\('@'\) && !saveContactLabel\.value\.trim\(\)/.test(sv) &&
+        /needsContactName/.test(sv) && /Give this address a name\./.test(sv));
+    ok('web: a long name in Manage wraps instead of stretching the row',
+      /\.sc-name \{ overflow-wrap: anywhere; \}/.test(sv) && /class="text-sm sc-name"/.test(sv));
+  }
   ok('it is offered only for an address not already saved',
     /saveable && !alreadySaved \? \(\s*<View style=\{styles\.saveContactRow\}/.test(ss));
 }

@@ -443,6 +443,9 @@ export default function SendScreen() {
       : null;
   }, [recipient, resolvedSp, walletNetwork]);
 
+  const needsContactName =
+    !!recipient.trim() && !recipient.includes('@') && !contactLabel.trim();
+
   const onSaveContact = useCallback(async () => {
     if (!inkey) return;
     const value = recipient.trim();
@@ -451,6 +454,12 @@ export default function SendScreen() {
     // that says it can. The endpoint refuses it too.
     if (chainWarning) {
       setContactMsg(chainWarning);
+      return;
+    }
+    // An address needs a name of its own; only a BitMail is short enough to
+    // stand in for it. The endpoint refuses the same thing.
+    if (!value.includes('@') && !contactLabel.trim()) {
+      setContactMsg('Give this address a name.');
       return;
     }
     setSavingContact(true);
@@ -1600,17 +1609,19 @@ export default function SendScreen() {
                 style={[styles.input, styles.contactLabelInput]}
                 value={contactLabel}
                 onChangeText={setContactLabel}
-                placeholder="Label (optional, e.g. Alice)"
+                placeholder={
+                  recipient.includes('@') ? 'Label (optional, e.g. Alice)' : 'Name (e.g. Alice)'
+                }
                 placeholderTextColor={colors.faint}
                 maxLength={40}
               />
               <TouchableOpacity
                 style={[
                   styles.inlineSaveBtn,
-                  (savingContact || !!chainWarning) && styles.btnDisabled,
+                  (savingContact || !!chainWarning || needsContactName) && styles.btnDisabled,
                 ]}
                 onPress={onSaveContact}
-                disabled={savingContact || !!chainWarning}>
+                disabled={savingContact || !!chainWarning || needsContactName}>
                 {savingContact ? (
                   <ActivityIndicator color={PRIMARY} />
                 ) : (

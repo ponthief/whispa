@@ -993,6 +993,11 @@ const bitmailInvalid = ref(false)   // true → block Build/Send (BitMail didn't
 const bitmailChecking = ref(false)  // resolution in flight
 const saveContactLabel = ref('')
 const savingContact = ref(false)
+// An SP address is a hundred unbroken characters, so it needs a name of its own
+// to be saved under; only a BitMail is short enough to stand in for its own
+// name. The server refuses the same thing (2026-12-14).
+const needsContactName = computed(() =>
+  !!recipient.value.trim() && !recipient.value.includes('@') && !saveContactLabel.value.trim())
 const recipientIsSaved = computed(() => {
   const v = recipient.value.trim().toLowerCase()
   return !!v && contacts.value.some(c => (c.value || '').trim().toLowerCase() === v)
@@ -1072,6 +1077,10 @@ async function saveContact() {
       pushToast('This BitMail could not be resolved — contact not saved.', { type: 'error' })
       return
     }
+  }
+  if (!v.includes('@') && !saveContactLabel.value.trim()) {
+    pushToast('Give this address a name.', { type: 'error' })
+    return
   }
   savingContact.value = true
   try {
@@ -1563,8 +1572,8 @@ onBeforeUnmount(() => { if (scanWatchTimer) clearInterval(scanWatchTimer) })
                 ⛔ {{ chainWarning }}
               </div>
               <div v-if="!isSwapFunding && recipient.trim() && !recipientIsSaved" class="flex gap-2 items-center" style="margin-top:6px;flex-wrap:wrap">
-                <input class="input sc-label" v-model="saveContactLabel" placeholder="Label (e.g. Alice)" maxlength="40" />
-                <button class="btn btn-ghost btn-sm" :disabled="savingContact || bitmailChecking || bitmailInvalid || !!chainWarning" @click="saveContact">★ Save contact</button>
+                <input class="input sc-label" v-model="saveContactLabel" :placeholder="recipient.includes('@') ? 'Label (optional, e.g. Alice)' : 'Name (e.g. Alice)'" maxlength="40" />
+                <button class="btn btn-ghost btn-sm" :disabled="savingContact || bitmailChecking || bitmailInvalid || !!chainWarning || needsContactName" @click="saveContact">★ Save contact</button>
               </div>
               <p v-if="isSwapFunding" class="text-dim text-xs" style="margin:4px 0 0">
                 This must go to the exact Boltz address for your swap — it can't be changed. Editing or sending elsewhere would forfeit the funds without completing the swap.
@@ -1837,7 +1846,7 @@ onBeforeUnmount(() => { if (scanWatchTimer) clearInterval(scanWatchTimer) })
           <div v-for="c in contacts" :key="c.id" class="sc-item">
             <div class="sc-row">
               <div class="sc-main">
-                <div class="text-sm"><b>{{ c.label }}</b> <span class="text-dim text-xs">{{ c.kind === 'bitmail' ? '✉ BitMail' : 'SP' }}</span></div>
+                <div class="text-sm sc-name"><b>{{ c.label }}</b> <span class="text-dim text-xs">{{ c.kind === 'bitmail' ? '✉ BitMail' : 'SP' }}</span></div>
                 <div v-if="c.unreadable" class="text-xs text-amber sc-value">
                   This address cannot be read. Use Change address to enter it again.
                 </div>
@@ -1920,6 +1929,9 @@ onBeforeUnmount(() => { if (scanWatchTimer) clearInterval(scanWatchTimer) })
 .sc-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .sc-main { flex: 1 1 auto; min-width: 0; }
 .sc-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A name saved before an address needed one can be the address itself: unbroken
+   and over a hundred characters, which has to wrap rather than push the row wide. */
+.sc-name { overflow-wrap: anywhere; }
 .sc-actions { flex: 0 0 auto; display: flex; gap: 6px; }
 /* Reads as a link under the address rather than as a third button beside the
    other two, which at this width would wrap. */

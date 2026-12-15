@@ -1248,13 +1248,38 @@ async function closeTab(id) {
 // row of them. A selection is a few taps to redo and flipping already clears it;
 // a recipient survives the flip untouched (only the selection and the amount are
 // reset), so neither is lost by changing the pocket in place.
+//
+// A SWEEP THAT HAS NOT BEEN BUILT IS NOT CONTENT either (2026-12-15: *"clicking sweep to
+// segwit but not broadcast then clicking Segwit creates new tnx tab, with so many empty
+// tabs open"*). Sweep sets an amount, so each Sweep then SegWit left the sweep in its tab
+// and opened another, and the new one stayed empty. A sweep is one click to redo; the
+// flip drops it (the `source` watcher resets it) exactly as it drops a ticked coin.
 const tabHasContent = computed(() =>
-  (amount.value !== null && amount.value !== undefined && amount.value !== '') ||
+  (amount.value !== null && amount.value !== undefined && amount.value !== '' &&
+    !(sweeping.value && !txResult.value)) ||
   !!txResult.value || !!broadcastDone.value,
 )
-function pickSource(s) {
+// A tab with nothing in it, other than the one in front: what a pocket flip should
+// land on before a new one is opened, or the strip fills with empty tabs.
+function emptyOtherTab() {
+  return tabs.value.find((t) =>
+    t.id !== activeTabId.value &&
+    !t.snap.broadcastDone && !t.snap.txResult &&
+    !(Number(t.snap.amount) > 0) &&
+    !(t.snap.selected && t.snap.selected.length) &&
+    !(t.snap.selectedSegwit && t.snap.selectedSegwit.length))
+}
+async function pickSource(s) {
   if (source.value === s || tabsLocked.value) return
-  if (tabHasContent.value) return newTab(s)
+  if (tabHasContent.value) {
+    const spare = emptyOtherTab()
+    if (spare) {
+      await switchTab(spare.id)
+      if (source.value !== s) source.value = s
+      return
+    }
+    return newTab(s)
+  }
   source.value = s
 }
 

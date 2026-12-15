@@ -1288,6 +1288,20 @@ export default function SendScreen() {
     else doBuild();
   }, [isSegwit, buildSegwit, doBuild]);
 
+  // A way out of a sweep (2026-12-15: *"when Sweep to Segwit on mobile, there is no way
+  // for user to back out of the unbroadcasted tnx"*). A sweep fills the recipient, the
+  // coins and the amount, and nothing on the form undid them together. This takes
+  // exactly those back and leaves everything else (the memo, the fee) alone.
+  const cancelSweep = useCallback(() => {
+    setSweeping(false);
+    setSweepNote('');
+    setSweepEnded(false);
+    setRecipient('');
+    setAmount('');
+    setSelected(new Set());
+    setError(null);
+  }, []);
+
   const reset = useCallback(() => {
     setStep('form');
     setBuilt(null);
@@ -1424,6 +1438,12 @@ export default function SendScreen() {
             disabled={busy}>
             <Text style={styles.linkBtnText}>Back</Text>
           </TouchableOpacity>
+          {/* Back keeps the form as it was; Discard drops the transaction and the
+              form with it, so a built sweep is not something you can only leave by
+              emptying the fields one at a time. */}
+          <TouchableOpacity style={styles.linkBtn} onPress={reset} disabled={busy}>
+            <Text style={styles.discardText}>Discard transaction</Text>
+          </TouchableOpacity>
         </ScrollView>
       </SafeAreaView>
     );
@@ -1487,6 +1507,14 @@ export default function SendScreen() {
                   ]}>
                   {sweepNote || SWEEP_EXPLAINER}
                 </Text>
+              ) : null}
+              {showSweep && sweeping ? (
+                <TouchableOpacity
+                  onPress={cancelSweep}
+                  accessibilityRole="button"
+                  accessibilityLabel="Cancel sweep">
+                  <Text style={styles.cancelSweepText}>Cancel sweep</Text>
+                </TouchableOpacity>
               ) : null}
             </View>
           ) : null}
@@ -2200,6 +2228,8 @@ const styles = StyleSheet.create({
   btnDisabled: { opacity: 0.5 },
   linkBtn: { marginTop: 14, paddingVertical: 6, alignItems: 'center' },
   linkBtnText: { color: colors.muted, fontSize: 14, fontWeight: '600' },
+  discardText: { color: colors.danger, fontSize: 14, fontWeight: '600' },
+  cancelSweepText: { color: colors.muted, fontSize: 12, fontWeight: '600', marginTop: 6 },
   ghostBtn: {
     borderWidth: 1,
     borderColor: PRIMARY,

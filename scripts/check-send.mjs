@@ -127,7 +127,7 @@ console.log('the Send page builds several transactions at once, and a coin is in
     /await nextTick\(\)\s*txResult\.value = s\.txResult/.test(sv),
     'the form is full of watchers that clear a build when an input moves');
   ok('the chain picker keeps a tab that has something in it',
-    /if \(tabHasContent\.value\) return newTab\(s\)/.test(sv),
+    /if \(tabHasContent\.value\) \{[\s\S]{0,260}return newTab\(s\)/.test(sv),
     'flipping it used to wipe the build');
   ok('a ticked coin or a typed recipient alone does not make the picker open another tab',
     (() => {
@@ -258,6 +258,17 @@ console.log('sweep to SegWit');
       /const SWEEP_ENDED = 'You are no longer sweeping to your own wallet\.'/.test(ss));
   ok('the warning is shown in the warning colour on both',
     /sweepEnded && sweepNote === SWEEP_ENDED \? 'text-amber'/.test(sv) && /sweepNoteWarn/.test(ss));
+  // 2026-12-15: a sweep that has not been built is not "content", or Sweep then SegWit left
+  // the sweep in its tab and opened another, again and again; and an empty spare tab is
+  // reused before a new one is opened.
+  ok('the web does not count an unbuilt sweep as content for the pocket picker',
+    /!\(sweeping\.value && !txResult\.value\)/.test(sv));
+  ok('the web reuses an empty tab before opening a new one',
+    /function emptyOtherTab\(\)/.test(sv) && /const spare = emptyOtherTab\(\)[\s\S]{0,200}switchTab\(spare\.id\)[\s\S]{0,200}return newTab\(s\)/.test(sv));
+  ok('the phone can cancel a sweep, and discard a built transaction from the review',
+    /const cancelSweep = useCallback\(\(\) => \{\s*setSweeping\(false\);[\s\S]{0,200}setRecipient\(''\);\s*setAmount\(''\);\s*setSelected\(new Set\(\)\)/.test(ss) &&
+      /onPress=\{cancelSweep\}/.test(ss) && /Cancel sweep/.test(ss) &&
+      /onPress=\{reset\}[\s\S]{0,120}Discard transaction/.test(ss));
   ok('the slider module knows nothing about sweeping',
     !/sweep/i.test(read('src/services/sendAmount.ts')));
 }

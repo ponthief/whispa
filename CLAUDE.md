@@ -4638,6 +4638,29 @@ the web was stricter than it needed to be; **raised to 60 the same day** (*"make
 this app with a username over 32 can no longer be asked to be a partner. The siLNt pytest
 file cannot be collected in this container (the pyo3 panic), so its new tests were run by hand.
 
+### Backing out of a sweep, and a sweep no longer opens a tab (2026-12-15)
+
+Asked as *"when Sweep to Segwit on mobile, there is no way for user to back out of the
+unbroadcasted tnx.. in web app, clicking sweep to segwit but not broadcast then clicking
+Segwit creates new tnx tab, with so many empty tabs open"*.
+
+**Web.** Sweep sets an amount, and `tabHasContent` counts a typed amount, so each *Sweep, then
+SegWit* kept the sweep in its tab and opened another, and the new one stayed empty. An
+**unbuilt sweep is no longer content** (`sweeping && !txResult`): the flip happens in place and the
+`source` watcher drops the sweep, as it drops a ticked coin. A sweep that has been **built** is
+still content and still keeps its tab. And `pickSource` now **reuses an empty other tab**
+(`emptyOtherTab`: no amount, no coins, no build, not sent) before opening a new one. **Know what it
+costs:** flipping the pocket after a sweep drops the sweep, so it is one more click to redo.
+Driven in Chromium against the built signet app: three Sweep-then-SegWit rounds leave one tab; a
+typed amount still keeps Tx 1 and opens Tx 2; the flip back lands on the empty Tx 2.
+
+**Phone.** There were two ways in and no way out: the form kept a sweep's recipient, ticked coins
+and amount with nothing to undo them together, and the Review screen had only *Back* (to the
+same form). The form shows **Cancel sweep** under the sweep line while a sweep is in force; it
+clears the recipient, the amount and the selection and leaves the memo and the fee alone. The
+Review screen gains **Discard transaction** (`reset`: the built transaction, the form and the saved
+draft). **Not seen on a device**; pinned by `check:send`.
+
 ### A pasted address squeezed the coin list to nothing (2026-12-07)
 
 Reported as *"when pasting the sp address in Send screen, the card stretches, making Select coins almost

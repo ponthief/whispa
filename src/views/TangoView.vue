@@ -634,11 +634,9 @@ async function postOffer() {
 }
 
 async function withdrawOffer(o) {
-  // Withdrawing is not free once somebody has proposed: it cancels what is
-  // waiting on it. Said before it happens rather than after.
-  if (o.waiting && !confirm(
-    'Withdraw this proposal? The response waiting on it is cancelled and their coins are freed.',
-  )) return
+  // Only offered while nobody has responded (2026-12-19): once somebody has, the
+  // maker answers it instead, so there is nothing to confirm here. The server
+  // refuses it too.
   try {
     await api.tangoWithdrawOffer(auth.adminkey, o.id)
     pushToast('Proposal withdrawn.', { type: 'success' })
@@ -1262,7 +1260,7 @@ function expiresIn(r) {
             <div class="of-side">
               <button v-if="o.waiting" class="btn btn-primary btn-sm"
                       @click="tab = 'rounds'; load()">Answer</button>
-              <button class="btn btn-ghost btn-sm" @click="withdrawOffer(o)">Withdraw</button>
+              <button v-if="!o.waiting" class="btn btn-ghost btn-sm" @click="withdrawOffer(o)">Withdraw</button>
             </div>
           </div>
         </div>

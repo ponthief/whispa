@@ -676,21 +676,12 @@ export default function TangoScreen() {
     },
     [adminkey, loadBoard, load],
   );
-  // Withdrawing is not free once somebody has proposed: it cancels what is
-  // waiting on it. Said before it happens rather than after.
+  // Only offered while nobody has responded (2026-12-19): once somebody has, the
+  // maker answers it instead, so there is nothing to confirm. The server refuses
+  // it too.
   const withdrawOffer = (o: board.TangoOffer) => {
-    if (!o.waiting) {
-      void doWithdraw(o);
-      return;
-    }
-    Alert.alert(
-      'Withdraw this proposal?',
-      'The response waiting on it is cancelled and their coins are freed.',
-      [
-        { text: 'Keep it', style: 'cancel' },
-        { text: 'Withdraw', style: 'destructive', onPress: () => void doWithdraw(o) },
-      ],
-    );
+    if (o.waiting) return;
+    void doWithdraw(o);
   };
 
   // Answer somebody's offer: the CJ tab with what the offer fixes filled in and
@@ -1680,13 +1671,15 @@ export default function TangoScreen() {
                           }}
                         />
                       ) : null}
-                      <Button
-                        label="Withdraw"
-                        kind="secondary"
-                        small
-                        busy={busy === o.id}
-                        onPress={() => withdrawOffer(o)}
-                      />
+                      {!o.waiting ? (
+                        <Button
+                          label="Withdraw"
+                          kind="secondary"
+                          small
+                          busy={busy === o.id}
+                          onPress={() => withdrawOffer(o)}
+                        />
+                      ) : null}
                     </View>
                   </View>
                 ))}

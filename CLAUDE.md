@@ -4661,6 +4661,27 @@ clears the recipient, the amount and the selection and leaves the memo and the f
 Review screen gains **Discard transaction** (`reset`: the built transaction, the form and the saved
 draft). **Not seen on a device**; pinned by `check:send`.
 
+### A proposal somebody has responded to cannot be withdrawn (2026-12-19)
+
+Asked as *"user who made tango proposal hits Withdraw after another user has already taken
+it.. there is pop up that says the coins will be released when user hits Withdraw.. remove
+it.. we should remove the option of tango maker to withdraw once it's taken"*. **This reverses
+"Withdraw asks first when anything is waiting"** (2026-11-27): the maker's card now shows
+**Answer** alone while a response is waiting, on both clients, with no confirm in the code;
+**Withdraw** returns when nobody has responded. siLNt `DELETE /tango/offers/{id}` refuses it
+too (**409 "Somebody has responded to this proposal. Answer it first."**, before anything is
+closed), so a stale page or a script cannot do what the button no longer offers. "Taken" is
+read as *a response is waiting* (`waiting > 0`), since an accepted proposal is already gone.
+**Know what it costs:** a maker can no longer pull a proposal out from under a taker, which is
+the point, but also cannot pull one to change their mind: the way out is **Decline** on the
+round, which is free and not a strike, after which Withdraw is back. A maker who simply ignores
+the response keeps the taker's coins locked until the two-hour answer window runs out, and that
+unanswered response is a strike for the maker on a public proposal, as before. `check:offers`
+pins both clients (the old "asks first" pins were replaced, not skipped); siLNt
+`tests/test_tango_offers.py` pins the refusal and its order (run by hand here: the file needs
+`coincurve`). **Phone not seen on a device**; **deploy siLNt first** only matters for the
+refusal, an old server still allows the withdraw the new clients no longer offer.
+
 ### A pasted address squeezed the coin list to nothing (2026-12-07)
 
 Reported as *"when pasting the sp address in Send screen, the card stretches, making Select coins almost

@@ -224,10 +224,15 @@ for (const [name, src] of [['web', web], ['phone', ph]]) {
   ok(`${name}: the maker sees the waiting count and can go and answer it`,
     /waitingLine\(o\.waiting\)/.test(src) && />Answer</.test(src.replace(/label="Answer"/, '>Answer<')));
 }
-ok('web: withdrawing something with a proposal on it asks first',
-  /if \(o\.waiting && !confirm\(\s*'Withdraw this proposal\?/.test(web));
-ok('phone: withdrawing something with a proposal on it asks first',
-  /if \(!o\.waiting\) \{\s*void doWithdraw\(o\);\s*return;\s*\}\s*Alert\.alert\(\s*'Withdraw this proposal\?'/.test(ph));
+// 2026-12-19 (*"we should remove the option of tango maker to withdraw once it's
+// taken"*): this reverses the "asks first" pins that stood here. Once a response is
+// waiting there is no Withdraw to press and nothing to confirm; the server refuses it too.
+ok('web: a proposal with a response on it has no Withdraw, and withdrawing asks nothing',
+  /v-if="!o\.waiting" class="btn btn-ghost btn-sm" @click="withdrawOffer\(o\)"/.test(web) &&
+    !/confirm\(\s*'Withdraw this proposal/.test(web) && !/coins are freed/.test(web));
+ok('phone: the same, and no Alert asking first',
+  /\{!o\.waiting \? \(\s*<Button\s+label="Withdraw"/.test(ph) &&
+    !/'Withdraw this proposal\?'/.test(ph) && !/coins are freed/.test(ph));
 ok('web: the board reloads when a round changes, not only on the poll',
   /watch\(\s*\(\) => rounds\.value\.map\(\(r\) => `\$\{r\.id\}:\$\{r\.status\}`\)\.join\('\|'\),\s*\(\) => \{ if \(tab\.value === 'offers'\) loadBoard\(\) \}/.test(web));
 ok('phone: the board reloads when a round changes',

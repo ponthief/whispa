@@ -197,6 +197,10 @@ async function loadSegwitChain() {
 // must NOT wipe the selection and amount it is about to set.
 let restoringDraft = false
 watch(source, () => {
+  // A sweep fills in the recipient itself, so leaving the sweep takes that address
+  // with it (2026-12-19: it stayed behind after the coins had gone elsewhere). An
+  // address the person typed or picked is theirs and stays.
+  if (sweeping.value && !restoringDraft && recipient.value.trim() === sweepAddress) recipient.value = ''
   sweeping.value = false; sweepNote.value = ''
   if (restoringDraft) return
   selectedSegwit.value = []
@@ -1143,9 +1147,18 @@ function liveSnap() {
   }
 }
 const activeTab = computed(() => tabs.value.find((t) => t.id === activeTabId.value))
+// A sweep is not something to keep: it fills in the recipient, the coins and the amount
+// itself, and the coins it chose may be somewhere else (a Tango, another tab) by the time
+// the tab or the draft comes back. Saved without them, the form returns to what it was
+// before the sweep. A sweep that has been BUILT is a transaction and is kept as it is in
+// a tab; the draft never holds a build, so it drops the sweep either way.
+function withoutSweep(snap, { keepBuilt }) {
+  if (!sweeping.value || (keepBuilt && snap.txResult)) return snap
+  return { ...snap, recipient: '', amount: null, selected: [], selectedSegwit: [] }
+}
 function saveActiveTab() {
   const t = activeTab.value
-  if (t) t.snap = liveSnap()
+  if (t) t.snap = withoutSweep(liveSnap(), { keepBuilt: true })
 }
 
 // Put a snapshot on the form. ORDER IS THE WHOLE JOB, because the form is full
@@ -1311,7 +1324,7 @@ let draftReady = false
 const PERSISTED = ['source', 'recipient', 'amount', 'memo', 'feeChoice', 'feeRate', 'selected', 'selectedSegwit']
 const pickPersisted = (snap) => Object.fromEntries(PERSISTED.map((k) => [k, snap[k]]))
 const draftSnapshot = computed(() => {
-  const live = liveSnap()
+  const live = withoutSweep(liveSnap(), { keepBuilt: false })
   const list = tabs.value.map((t) => ({
     id: t.id,
     snap: t.id === activeTabId.value ? live : t.snap,

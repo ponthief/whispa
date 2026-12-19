@@ -28,6 +28,9 @@ export interface SilntWallet {
   hr_address: string; // human-readable address (BIP-353 style), may be empty
   last_height: number; // birth height (also the mnemonic AES key)
   last_scan_height: number; // how far scanning has progressed
+  // Sats of the unspent coins a live Tango is holding (the server fills it in; an older
+  // server sends none, which reads as 0). `balance` is still the whole of the wallet.
+  in_tango?: number;
 }
 
 // Live scan progress (siLNt keeps this in memory per wallet).

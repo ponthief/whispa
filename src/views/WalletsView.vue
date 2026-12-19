@@ -27,6 +27,11 @@ function onSegwitBalance({ walletId, spendable }) {
   if (!walletId) return
   segwitByWallet.value = { ...segwitByWallet.value, [walletId]: spendable || 0 }
 }
+// What a live Tango holds is committed, not free (2026-12-19): the headline is what
+// can be spent and the held part is said under it. `balance` stays the whole wallet.
+const inTango = (w) => Number(w.in_tango) || 0
+const spendable = (w) => Math.max(0, (w.balance ?? 0) - inTango(w))
+
 function segwitSats(walletId) {
   return segwitByWallet.value[walletId] || 0
 }
@@ -825,8 +830,9 @@ watch(swapCompletedAt, () => {
                    Sats only: in USD it would sit next to a dollar figure and
                    say the wrong thing. -->
               <span class="text-orange mono" style="font-size:18px;font-weight:600">
-                <BitcoinSign v-if="units.unit === 'sats'" size="1.05em" :weight="2.4" style="margin-right:4px" />{{ fmt((w.balance ?? 0) + segwitSats(w.id)) }}
+                <BitcoinSign v-if="units.unit === 'sats'" size="1.05em" :weight="2.4" style="margin-right:4px" />{{ fmt(spendable(w) + segwitSats(w.id)) }}
               </span>
+              <div v-if="inTango(w) > 0" class="text-dim text-xs">In Tango: {{ fmt(inTango(w)) }}</div>
             </div>
           </div>
 
@@ -847,7 +853,7 @@ watch(swapCompletedAt, () => {
               @click="setTab(w.id, 'sp')"
             >
               <span class="wallet-tab-name">Silent Payments</span>
-              <span class="wallet-tab-sats mono">{{ fmt(w.balance ?? 0) }}</span>
+              <span class="wallet-tab-sats mono">{{ fmt(spendable(w)) }}</span>
             </button>
             <button
               type="button" role="tab" class="wallet-tab"

@@ -4682,6 +4682,40 @@ pins both clients (the old "asks first" pins were replaced, not skipped); siLNt
 `coincurve`). **Phone not seen on a device**; **deploy siLNt first** only matters for the
 refusal, an old server still allows the withdraw the new clients no longer offer.
 
+### A swept address left behind, and a balance that ignored a Tango (2026-12-19)
+
+Asked as *"in Send, when user selects sweep to segwit, but then goes to tango and uses all his
+coins for tango, when he returns to Send and clicks on SP tab the segwit address is still
+there.. also the Wallet is showing full balance, despite the fact that whole balance is in
+Tango"*. **Two bugs, one cause: a coin a live Tango holds was treated as free.**
+
+**Send.** The sweep fills in the recipient, the coins and the amount; the draft kept all
+three but not the fact it was a sweep, so the person came back to the swept SegWit address,
+an amount and no coins (they had gone to the Tango). A sweep is no longer saved: the **draft**
+drops it always (it never held a build) and a **tab** drops it unless it has been built
+(`withoutSweep`), and leaving a sweep with the pocket flip **clears the recipient too, but only
+if it is still the address the sweep chose** (`sweepAddress`): an address the person typed or
+picked stays, as it did. **Know what that costs:** switching tabs or leaving the page mid-sweep
+loses the sweep, one click to redo. Driven in Chromium against the built signet app: after a
+sweep, Wallets and back leaves the form empty; sweep then SegWit leaves it empty; a typed
+recipient survives the flip.
+
+**Wallet.** `balance` is every unspent coin the wallet has, held by a Tango or not. siLNt now
+fills **`in_tango`** on `GET /wallet` and `GET /wallet/{id}` (sats of this wallet's unspent coins
+that `get_reserved_tango_outpoints` names; computed per request, never stored, `balance`
+untouched) and **both Wallet cards show `balance - in_tango` as the headline**, with an
+*"In Tango: N sats"* line under it while it is above zero (hidden by the privacy mask on the
+phone). The SP tab's figure on the web is the same. **Know what that costs, and what was
+decided:** this reads *"showing full balance"* as *"it should show what is free"*. The coins are
+still the person's until the Tango transaction is broadcast, and a Tango that is cancelled gives
+them straight back, so the headline now moves down and up with rounds; and when the Tango
+completes the share comes back as a new coin on the next scan. **Not changed:** the incoming-payment
+detection on the phone still compares raw `balance`; Coins' totals do not subtract held coins
+(they list them as *in Tango*, as before); and an older server sends no `in_tango`, which reads as
+0, the old behaviour. `check:send` pins both clients; siLNt `tests/test_tango_offers.py` pins the
+routes and the model (run by hand here: the file needs `coincurve`). **Deploy siLNt first** for
+the Wallet half. **Phone not seen on a device.**
+
 ### A pasted address squeezed the coin list to nothing (2026-12-07)
 
 Reported as *"when pasting the sp address in Send screen, the card stretches, making Select coins almost

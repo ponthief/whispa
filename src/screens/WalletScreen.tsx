@@ -364,7 +364,11 @@ export default function WalletScreen() {
   // Reload balances when a scan finishes so newly found funds show up.
   const scan = useCatchUpScan(inkey, spWallet, load);
 
-  const spSats = spWallet?.balance ?? null;
+  // What a live Tango holds is committed, not free (2026-12-19: the card showed the
+  // whole balance while every coin was in a Tango). The headline is what can be
+  // spent, and the held part is said under it.
+  const inTango = spWallet?.in_tango ?? 0;
+  const spSats = spWallet ? Math.max(0, spWallet.balance - inTango) : null;
   const error = spError;
   const name = spWallet?.title || 'Silent Payments';
 
@@ -613,6 +617,11 @@ export default function WalletScreen() {
                   <Text style={styles.sub}>
                     {hidden ? MASK : groupThousands(sats)} sats
                   </Text>
+                  {inTango > 0 ? (
+                    <Text style={styles.inTango}>
+                      In Tango: {hidden ? MASK : groupThousands(inTango)} sats
+                    </Text>
+                  ) : null}
                   {usd != null ? (
                     <Text style={styles.sub}>
                       ≈ ${hidden ? MASK : usd.toFixed(2)} USD
@@ -942,6 +951,7 @@ const styles = StyleSheet.create({
   balanceRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   balance: { fontSize: 30, fontWeight: 'bold', color: colors.primary },
   sub: { fontSize: 15, color: colors.muted, marginTop: 4 },
+  inTango: { fontSize: 12, color: colors.muted, marginTop: 2 },
   error: { fontSize: 14, color: colors.danger, marginTop: 4 },
   cardTitle: { fontSize: 16, fontWeight: '600', color: colors.text, marginBottom: 8 },
   emptyState: { fontSize: 14, color: colors.faint },

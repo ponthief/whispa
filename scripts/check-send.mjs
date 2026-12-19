@@ -230,7 +230,7 @@ console.log('sweep to SegWit');
     'v-model\'s listener runs first; Vue re-applies the sweep before @change turns it off');
   ok('the web turns it off for a SegWit coin, a chain flip, reset and a tab switch',
     /function toggleSegwit\(index\) \{\s*sweeping\.value = false/.test(sv) &&
-      /watch\(source, \(\) => \{\s*sweeping\.value = false/.test(sv) &&
+      /watch\(source, \(\) => \{[\s\S]{0,420}\n  sweeping\.value = false; sweepNote\.value = ''/.test(sv) &&
       /function reset\(\) \{\s*sweeping\.value = false/.test(sv) &&
       /async function applySnap\([^)]*\) \{\s*restoringDraft = true\s*sweeping\.value = false/.test(sv));
   const sweepPhone = fnBody(ss, 'const sweepToSegwit = useCallback');
@@ -269,6 +269,19 @@ console.log('sweep to SegWit');
     /const cancelSweep = useCallback\(\(\) => \{\s*setSweeping\(false\);[\s\S]{0,200}setRecipient\(''\);\s*setAmount\(''\);\s*setSelected\(new Set\(\)\)/.test(ss) &&
       /onPress=\{cancelSweep\}/.test(ss) && /Cancel sweep/.test(ss) &&
       /onPress=\{reset\}[\s\S]{0,120}Discard transaction/.test(ss));
+  // 2026-12-19: the swept address stayed after the coins went to a Tango, and the
+  // Wallet card showed coins a Tango was holding as free.
+  ok('leaving a sweep by the pocket flip takes the address it filled with it, and only that address',
+    /if \(sweeping\.value && !restoringDraft && recipient\.value\.trim\(\) === sweepAddress\) recipient\.value = ''/.test(sv));
+  ok('a sweep is not saved into a tab (unbuilt) or the draft (ever)',
+    /function withoutSweep\(snap, \{ keepBuilt \}\)/.test(sv) &&
+      /t\.snap = withoutSweep\(liveSnap\(\), \{ keepBuilt: true \}\)/.test(sv) &&
+      /const live = withoutSweep\(liveSnap\(\), \{ keepBuilt: false \}\)/.test(sv));
+  ok('both Wallet screens show what is free and say what a Tango holds',
+    /const spendable = \(w\) => Math\.max\(0, \(w\.balance \?\? 0\) - inTango\(w\)\)/.test(read('src/views/WalletsView.vue')) &&
+      /In Tango: \{\{ fmt\(inTango\(w\)\) \}\}/.test(read('src/views/WalletsView.vue')) &&
+      /spWallet\.balance - inTango/.test(read('src/screens/WalletScreen.tsx')) &&
+      /In Tango: \{hidden/.test(read('src/screens/WalletScreen.tsx')));
   ok('the slider module knows nothing about sweeping',
     !/sweep/i.test(read('src/services/sendAmount.ts')));
 }
